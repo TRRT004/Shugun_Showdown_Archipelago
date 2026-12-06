@@ -1,0 +1,11 @@
+* text=auto
+
+*.cs text diff=csharp
+*.csproj text
+*.sln text
+*.py text diff=python
+*.md text
+*.yaml text
+*.yml text
+*.json text
+*.sh text eol=lf
