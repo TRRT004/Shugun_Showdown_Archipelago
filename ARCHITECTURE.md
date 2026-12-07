@@ -25,7 +25,7 @@ For detailed design notes, item/location lists, and YAML options, see [docs/arch
                             v
 +-------------------------------------------------------+
 |          Shogun Showdown (Unity 2021.3.43f1)          |
-|  - Mono CLR v4.0.30319 / .NET Standard 2.0            |
+|  - Mono CLR v4.0.30319 / .NET Standard 2.1            |
 |  - SaveDataManager, UnlocksManager, BossRoom, Quest   |
 +-------------------------------------------------------+
 ```
@@ -39,9 +39,8 @@ Shugun_Showdown_Archipelago/
 ├── ARCHITECTURE.md
 ├── docs/
 │   └── architecture-and-design-plan.md
-├── mod/                        # C# BepInEx 5 plugin (netstandard2.0)
-│   └── ShogunShowdown.Archipelago/
-└── apworld/                    # Python Archipelago world
+├── ShogunShowdown.Archipelago/ # C# BepInEx 5 plugin (netstandard2.1)
+└── shogun_showdown/            # Python Archipelago world
     └── shogun_showdown/
 ```
 
@@ -50,7 +49,7 @@ Shugun_Showdown_Archipelago/
 ## 3. Component Responsibilities
 
 ### A. BepInEx 5 Client Plugin (`ShogunShowdown.Archipelago`)
-- **Runtime Target:** `.NET Standard 2.0`, loaded by **BepInEx 5 (Mono, x64)** via `winhttp.dll` / `doorstop_config.ini`.
+- **Runtime Target:** `.NET Standard 2.1`, loaded by **BepInEx 5 (Mono, x64)** via `winhttp.dll` / `doorstop_config.ini`.
 - **Networking (`ArchipelagoClient`):**
   - Uses `Archipelago.MultiClient.Net` and the game's bundled `Newtonsoft.Json.dll`.
   - Marshals background WebSocket callbacks into a `ConcurrentQueue<Action>` drained in `Update()` on Unity's main thread.

@@ -6,7 +6,7 @@ An [Archipelago](https://archipelago.gg/) multiworld randomizer integration for 
 
 ## Overview
 
-- **Client Mod (`ShogunShowdown.Archipelago`):** C# (`.NET Standard 2.0`) BepInEx 5 plugin using `Archipelago.MultiClient.Net` and Harmony to isolate AP save files, gate unlocks behind multiworld items, and report boss/island/shop/quest/stamp checks.
+- **Client Mod (`ShogunShowdown.Archipelago`):** C# (`.NET Standard 2.1`) BepInEx 5 plugin using `Archipelago.MultiClient.Net` and Harmony to isolate AP save files, gate unlocks behind multiworld items, and report boss/island/shop/quest/stamp checks.
 - **APWorld (`shogun_showdown.apworld`):** Python Archipelago world defining progressive hero + special ability unlocks, combat tiles, skills, Day progression, logic rules, and configurable goals (Shogun clears or Red/Black Hero Stamps).
 
 ## Documentation

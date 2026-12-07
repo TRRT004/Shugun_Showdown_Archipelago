@@ -5,7 +5,7 @@
 - **Game Engine:** Unity `2021.3.43f1` (Mono backend via `MonoBleedingEdge`)
 - **CLR / Runtime:** CLR `v4.0.30319` with `netstandard.dll`, `Newtonsoft.Json.dll`, `System.Net.Http.dll`, and `System.IO.Compression.dll` in `ShogunShowdown_Data/Managed/`
 - **Assembly:** `Assembly-CSharp.dll` (811 KB, 927 types, 7,415 methods) is unobfuscated and uses clean singletons, interfaces, and event hooks.
-- **Mod Loader:** **BepInEx 5 (Mono)** *(UMM removed; BepInEx 5 pending installation)*
+- **Mod Loader:** **BepInEx 5 (Mono)**
 
 ---
 
@@ -14,7 +14,7 @@
 The integration consists of two components:
 
 1. **`ShogunShowdown.Archipelago` (C# / BepInEx 5 Plugin)**
-   - Targets `.NET Standard 2.0` (compatible with Unity `2021.3.43f1` Mono).
+   - Targets `.NET Standard 2.1` (compatible with Unity `2021.3.43f1` Mono).
    - Uses `Archipelago.MultiClient.Net` for WebSocket communication and reuses the game's existing `Newtonsoft.Json.dll` in `Managed/`.
    - Uses Harmony (`0Harmony` bundled with BepInEx) to isolate saves, intercept unlocks, and report checks.
 
