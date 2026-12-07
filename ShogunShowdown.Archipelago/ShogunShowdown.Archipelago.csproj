@@ -13,9 +13,13 @@
       https://nuget.samboy.dev/v3/index.json
     </RestoreAdditionalProjectSources>
     <RootNamespace>ShogunShowdown.Archipelago</RootNamespace>
-    <DotEnvPath>$(MSBuildProjectDirectory)\..\.env</DotEnvPath>
+    <DotEnvPath>$(MSBuildProjectDirectory)\.env</DotEnvPath>
     <ShogunShowdownDir Condition="'$(ShogunShowdownDir)' == '' and '$(SHOGUN_SHOWDOWN_DIR)' != ''">$(SHOGUN_SHOWDOWN_DIR)</ShogunShowdownDir>
     <ShogunShowdownDir Condition="'$(ShogunShowdownDir)' == '' and Exists('$(DotEnvPath)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(DotEnvPath)')), '(?m)^SHOGUN_SHOWDOWN_DIR=(.+)$').Groups[1].Value.Trim().Trim('"').Trim("'"))</ShogunShowdownDir>
+    <AssemblyCSharpPath Condition="Exists('$(MSBuildProjectDirectory)/libs/Assembly-CSharp.dll')">$(MSBuildProjectDirectory)/libs/Assembly-CSharp.dll</AssemblyCSharpPath>
+    <AssemblyCSharpPath Condition="'$(AssemblyCSharpPath)' == '' and '$(ShogunShowdownDir)' != ''">$(ShogunShowdownDir)\ShogunShowdown_Data\Managed\Assembly-CSharp.dll</AssemblyCSharpPath>
+    <NewtonsoftJsonPath Condition="Exists('$(MSBuildProjectDirectory)/libs/Newtonsoft.Json.dll')">$(MSBuildProjectDirectory)/libs/Newtonsoft.Json.dll</NewtonsoftJsonPath>
+    <NewtonsoftJsonPath Condition="'$(NewtonsoftJsonPath)' == '' and '$(ShogunShowdownDir)' != ''">$(ShogunShowdownDir)\ShogunShowdown_Data\Managed\Newtonsoft.Json.dll</NewtonsoftJsonPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,11 +36,11 @@
 
   <ItemGroup>
     <Reference Include="Assembly-CSharp">
-      <HintPath>$(MSBuildProjectDirectory)/libs/Assembly-CSharp.dll</HintPath>
+      <HintPath>$(AssemblyCSharpPath)</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Newtonsoft.Json">
-      <HintPath>$(MSBuildProjectDirectory)/libs/Newtonsoft.Json.dll</HintPath>
+      <HintPath>$(NewtonsoftJsonPath)</HintPath>
       <Private>False</Private>
     </Reference>
   </ItemGroup>
@@ -55,7 +59,11 @@
           Condition="'$(ShogunShowdownDir)' != '' and Exists('$(ShogunShowdownDir)\BepInEx\plugins')">
     <PropertyGroup>
       <PluginDeployDir>$(ShogunShowdownDir)\BepInEx\plugins\ShogunShowdown.Archipelago</PluginDeployDir>
-    </PropertyGroup>
+      <AssemblyCSharpPath Condition="Exists('$(MSBuildProjectDirectory)/libs/Assembly-CSharp.dll')">$(MSBuildProjectDirectory)/libs/Assembly-CSharp.dll</AssemblyCSharpPath>
+    <AssemblyCSharpPath Condition="'$(AssemblyCSharpPath)' == '' and '$(ShogunShowdownDir)' != ''">$(ShogunShowdownDir)\ShogunShowdown_Data\Managed\Assembly-CSharp.dll</AssemblyCSharpPath>
+    <NewtonsoftJsonPath Condition="Exists('$(MSBuildProjectDirectory)/libs/Newtonsoft.Json.dll')">$(MSBuildProjectDirectory)/libs/Newtonsoft.Json.dll</NewtonsoftJsonPath>
+    <NewtonsoftJsonPath Condition="'$(NewtonsoftJsonPath)' == '' and '$(ShogunShowdownDir)' != ''">$(ShogunShowdownDir)\ShogunShowdown_Data\Managed\Newtonsoft.Json.dll</NewtonsoftJsonPath>
+  </PropertyGroup>
     <MakeDir Directories="$(PluginDeployDir)" />
     <Copy SourceFiles="$(TargetPath);$(OutputPath)Archipelago.MultiClient.Net.dll"
           DestinationFolder="$(PluginDeployDir)"
