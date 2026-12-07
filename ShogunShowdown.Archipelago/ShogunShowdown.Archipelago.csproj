@@ -49,6 +49,20 @@
     <Compile Remove="libs\**" />
   </ItemGroup>
 
+  <Target Name="RemoveBundledNewtonsoft" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <Reference Remove="@(Reference)"
+                 Condition="'%(Reference.NuGetPackageId)' == 'Archipelago.MultiClient.Net' and '%(Reference.Filename)' == 'Newtonsoft.Json'" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="ValidateGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(AssemblyCSharpPath)')"
+           Text="Assembly-CSharp.dll not found. Copy it into libs/ or set SHOGUN_SHOWDOWN_DIR in .env (see .env.example)." />
+    <Error Condition="!Exists('$(NewtonsoftJsonPath)')"
+           Text="Newtonsoft.Json.dll not found. Copy it into libs/ or set SHOGUN_SHOWDOWN_DIR in .env (see .env.example)." />
+  </Target>
+
   <Target Name="CopyArchipelagoDll" AfterTargets="Build">
     <Copy SourceFiles="$(PkgArchipelago_MultiClient_Net)\lib\netstandard2.0\Archipelago.MultiClient.Net.dll"
           DestinationFolder="$(OutputPath)"
@@ -59,15 +73,15 @@
           Condition="'$(ShogunShowdownDir)' != '' and Exists('$(ShogunShowdownDir)\BepInEx\plugins')">
     <PropertyGroup>
       <PluginDeployDir>$(ShogunShowdownDir)\BepInEx\plugins\ShogunShowdown.Archipelago</PluginDeployDir>
-      <AssemblyCSharpPath Condition="Exists('$(MSBuildProjectDirectory)/libs/Assembly-CSharp.dll')">$(MSBuildProjectDirectory)/libs/Assembly-CSharp.dll</AssemblyCSharpPath>
-    <AssemblyCSharpPath Condition="'$(AssemblyCSharpPath)' == '' and '$(ShogunShowdownDir)' != ''">$(ShogunShowdownDir)\ShogunShowdown_Data\Managed\Assembly-CSharp.dll</AssemblyCSharpPath>
-    <NewtonsoftJsonPath Condition="Exists('$(MSBuildProjectDirectory)/libs/Newtonsoft.Json.dll')">$(MSBuildProjectDirectory)/libs/Newtonsoft.Json.dll</NewtonsoftJsonPath>
-    <NewtonsoftJsonPath Condition="'$(NewtonsoftJsonPath)' == '' and '$(ShogunShowdownDir)' != ''">$(ShogunShowdownDir)\ShogunShowdown_Data\Managed\Newtonsoft.Json.dll</NewtonsoftJsonPath>
-  </PropertyGroup>
+    </PropertyGroup>
     <MakeDir Directories="$(PluginDeployDir)" />
     <Copy SourceFiles="$(TargetPath);$(OutputPath)Archipelago.MultiClient.Net.dll"
           DestinationFolder="$(PluginDeployDir)"
           SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TargetDir)$(TargetName).pdb"
+          DestinationFolder="$(PluginDeployDir)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
     <Message Importance="high" Text="Deployed ShogunShowdown.Archipelago to $(PluginDeployDir)" />
   </Target>
 </Project>
