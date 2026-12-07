@@ -13,6 +13,9 @@
       https://nuget.samboy.dev/v3/index.json
     </RestoreAdditionalProjectSources>
     <RootNamespace>ShogunShowdown.Archipelago</RootNamespace>
+    <DotEnvPath>$(MSBuildProjectDirectory)\..\.env</DotEnvPath>
+    <ShogunShowdownDir Condition="'$(ShogunShowdownDir)' == '' and '$(SHOGUN_SHOWDOWN_DIR)' != ''">$(SHOGUN_SHOWDOWN_DIR)</ShogunShowdownDir>
+    <ShogunShowdownDir Condition="'$(ShogunShowdownDir)' == '' and Exists('$(DotEnvPath)')">$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(DotEnvPath)')), '(?m)^SHOGUN_SHOWDOWN_DIR=(.+)$').Groups[1].Value.Trim().Trim('"').Trim("'"))</ShogunShowdownDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +23,7 @@
     <PackageReference Include="BepInEx.Core" Version="5.*" />
     <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.43" IncludeAssets="compile" />
+    <PackageReference Include="Archipelago.MultiClient.Net" Version="6.7.1" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">
@@ -40,4 +44,22 @@
   <ItemGroup>
     <Compile Remove="libs\**" />
   </ItemGroup>
+
+  <Target Name="CopyArchipelagoDll" AfterTargets="Build">
+    <Copy SourceFiles="$(PkgArchipelago_MultiClient_Net)\lib\netstandard2.0\Archipelago.MultiClient.Net.dll"
+          DestinationFolder="$(OutputPath)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="DeployToBepInEx" AfterTargets="CopyArchipelagoDll"
+          Condition="'$(ShogunShowdownDir)' != '' and Exists('$(ShogunShowdownDir)\BepInEx\plugins')">
+    <PropertyGroup>
+      <PluginDeployDir>$(ShogunShowdownDir)\BepInEx\plugins\ShogunShowdown.Archipelago</PluginDeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(PluginDeployDir)" />
+    <Copy SourceFiles="$(TargetPath);$(OutputPath)Archipelago.MultiClient.Net.dll"
+          DestinationFolder="$(PluginDeployDir)"
+          SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="Deployed ShogunShowdown.Archipelago to $(PluginDeployDir)" />
+  </Target>
 </Project>
