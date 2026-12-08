@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING
 
@@ -19,35 +19,44 @@ class ShogunShowdownItem(Item):
 @dataclass(frozen=True)
 class ItemData:
     """Base metadata for an Archipelago item."""
+
     name: str
     id: int
+    classification: ItemClassification | None = field(default=None, kw_only=True)
 
 
 @dataclass(frozen=True)
 class ProgressiveItemData(ItemData):
     """Metadata for a progressive Archipelago item with multiple copies."""
+
     count: int
 
 
 @dataclass(frozen=True)
 class UnlockData(ItemData):
     """Metadata for an item backed by a game UnlockID."""
+
     unlock_id: str
+
 
 @dataclass(frozen=True)
 class FillerItemData(ItemData):
     """Metadata for a repeatable filler item."""
+
     weight: int = 1
+
 
 @dataclass(frozen=True)
 class TilesetData(ItemData):
     """Metadata for a hero starting tileset."""
+
     tiles: tuple[Tile, Tile] | None = None
 
 
 @dataclass(frozen=True)
 class HeroKitData:
     """Archipelago kit unlocks (ability and starting tilesets) for a hero."""
+
     ability: HeroAbility
     main_tileset: TilesetData
     alt_tileset: TilesetData
@@ -57,12 +66,14 @@ class HeroKitData:
 @dataclass(frozen=True)
 class HeroInfo:
     """Combined vanilla unlock metadata and Archipelago kit for a hero."""
+
     unlock: UnlockData
     kit: HeroKitData
 
 
 class Tile(Enum):
     """All unlockable player combat tiles."""
+
     KATANA = UnlockData("Katana", 2001, "t_katana")
     ARROW = UnlockData("Arrow", 2002, "t_arrow")
     SPEAR = UnlockData("Spear", 2003, "t_spear")
@@ -106,16 +117,20 @@ class Tile(Enum):
     BACK_SMOKE_BOMB = UnlockData("Back Smoke Bomb", 2042, "t_backsmokebomb")
     THORNS = UnlockData("Thorns", 2043, "t_thorns")
 
+
 class HeroAbility(Enum):
     """All unlockable hero abilities."""
+
     SWAP_SPECIAL_MOVE = ItemData("Swap Special Move", 3401)
     PUSH_SPECIAL_MOVE = ItemData("Push Special Move", 3402)
     PHASE_SPECIAL_MOVE = ItemData("Phase Special Move", 3403)
     THROW_SPECIAL_MOVE = ItemData("Throw Special Move", 3404)
     SWAP_TOSS_SPECIAL_MOVE = ItemData("Swap Toss Special Move", 3405)
 
+
 class Hero(Enum):
     """Playable heroes with their unlock metadata, ability, and starting tilesets."""
+
     WANDERER = HeroInfo(
         UnlockData("Wanderer", 3001, "h_wanderer"),
         HeroKitData(
@@ -162,8 +177,10 @@ class Hero(Enum):
         ),
     )
 
+
 class Skill(Enum):
     """All unlockable skills."""
+
     BACKSTABBER = UnlockData("Backstabber", 4101, "s_backstabber")
     DYNAMIC_BOOST = UnlockData("Dynamic Boost", 4102, "s_dynamicboost")
     SNIPER = UnlockData("Sniper", 4103, "s_sniper")
@@ -201,21 +218,100 @@ class Skill(Enum):
     FENGHUANG_FEATHER = UnlockData("Fenghuang Feather", 4135, "s_fenghuangfeather")
     SEIRYU_SCALE = UnlockData("Seiryu Scale", 4136, "s_seiryuscale")
 
-PROGRESSIVE_DAY = ProgressiveItemData("Progressive Day", 5001, 6)
+
+PROGRESSIVE_DAY = ProgressiveItemData(
+    "Progressive Day", 5001, 6, classification=ItemClassification.progression_deprioritized
+)
+
 
 class FillerItem(Enum):
     """All filler items."""
+
     SKULL = FillerItemData("1 Skull", 5100, 5)
     SKULLS = FillerItemData("2 Skulls", 5101, 3)
     SKULL_BUNDLE = FillerItemData("10 Skulls", 5102, 1)
 
-def get_random_filler_item_name(world: "ShogunShowdownWorld") -> str:
+
+ITEMS_BY_NAME: dict[str, ItemData] = {
+    **{item.value.name: item.value for item in Tile},
+    **{hero.value.kit.ability.value.name: hero.value.kit.ability.value for hero in Hero},
+    **{hero.value.kit.main_tileset.name: hero.value.kit.main_tileset for hero in Hero},
+    **{hero.value.kit.alt_tileset.name: hero.value.kit.alt_tileset for hero in Hero},
+    **{hero.value.kit.random_tileset.name: hero.value.kit.random_tileset for hero in Hero},
+    **{item.value.name: item.value for item in Skill},
+    PROGRESSIVE_DAY.name: PROGRESSIVE_DAY,
+    **{item.value.name: item.value for item in FillerItem},
+}
+
+ITEM_NAME_TO_ID: dict[str, int] = {name: data.id for name, data in ITEMS_BY_NAME.items()}
+
+HERO_SET_TILES = {
+    tile.value.name
+    for hero in Hero
+    for tile in (hero.value.kit.main_tileset.tiles or ())
+    + (hero.value.kit.alt_tileset.tiles or ())
+    + (hero.value.kit.random_tileset.tiles or ())
+}
+
+
+def get_random_filler_item_name(world: ShogunShowdownWorld) -> str:
     """Get a random filler item name from the world settings."""
     items = list(FillerItem)
     weights = [item.value.weight for item in items]
     return world.random.choices(items, weights=weights)[0].value.name
 
 
-def create_all_items(world: "ShogunShowdownWorld") -> None:
-    # TODO: Populate world.multiworld.itempool
-    pass
+def create_all_items(world: ShogunShowdownWorld) -> None:
+    """Create all items in the world."""
+    itempool: list[Item] = []
+
+    # todo! Remove starting hero tiles and tileset from the item pool
+    itempool.extend(world.create_item(tile.value.name) for tile in Tile)
+    itempool.extend(world.create_item(skill.value.name) for skill in Skill)
+    itempool.extend(world.create_item(PROGRESSIVE_DAY.name) for _ in range(PROGRESSIVE_DAY.count))
+
+    for hero in Hero:
+        itempool.append(world.create_item(hero.value.kit.ability.value.name))
+        itempool.append(world.create_item(hero.value.kit.main_tileset.name))
+        itempool.append(world.create_item(hero.value.kit.alt_tileset.name))
+        itempool.append(world.create_item(hero.value.kit.random_tileset.name))
+
+    # Add all items to the world item pool
+    unfilled_locations = len(world.multiworld.get_unfilled_locations(world.player))
+    if len(itempool) > unfilled_locations:
+        raise ValueError(
+            f"Too many items ({len(itempool)}) for available locations ({unfilled_locations}) in player {world.player}."
+        )
+    world.multiworld.itempool += itempool
+
+    # Add filler items to the item pool based on the world settings
+    for _ in range(unfilled_locations - len(itempool)):
+        world.multiworld.itempool.append(world.create_item(get_random_filler_item_name(world)))
+
+
+def _default_classification(item_data: ItemData) -> ItemClassification:
+    if isinstance(item_data, (ProgressiveItemData, TilesetData)):
+        return ItemClassification.progression
+    if isinstance(item_data, FillerItemData):
+        return ItemClassification.filler
+    return ItemClassification.useful
+
+
+def create_item_with_correct_classification(world: ShogunShowdownWorld, item_name: str) -> Item:
+    """Create an item with its explicit override or category default, plus rule/option overrides."""
+    item_data = ITEMS_BY_NAME.get(item_name)
+    if item_data is None:
+        raise ValueError(f"Item name '{item_name}' not found in ITEMS_BY_NAME mapping.")
+
+    classification = (
+        item_data.classification if item_data.classification is not None else _default_classification(item_data)
+    )
+    if item_name in HERO_SET_TILES:
+        classification = (classification & ~ItemClassification.useful) | ItemClassification.progression
+
+    return ShogunShowdownItem(
+        name=item_name,
+        player=world.player,
+        code=item_data.id,
+        classification=classification,
+    )
