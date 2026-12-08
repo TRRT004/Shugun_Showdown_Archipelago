@@ -1,6 +1,12 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
 from typing import TYPE_CHECKING
 
 from BaseClasses import Item, ItemClassification
+
+SHOGUN_SHOWDOWN_NUMBER_BASE = 0
 
 if TYPE_CHECKING:
     from .world import ShogunShowdownWorld
@@ -10,18 +16,204 @@ class ShogunShowdownItem(Item):
     game = "Shogun Showdown"
 
 
-ITEM_NAME_TO_ID: dict[str, int] = {
-    # TODO: Add item IDs
-}
+@dataclass(frozen=True)
+class ItemData:
+    """Base metadata for an Archipelago item."""
+    name: str
+    id: int
 
+
+@dataclass(frozen=True)
+class ProgressiveItemData(ItemData):
+    """Metadata for a progressive Archipelago item with multiple copies."""
+    count: int
+
+
+@dataclass(frozen=True)
+class UnlockData(ItemData):
+    """Metadata for an item backed by a game UnlockID."""
+    unlock_id: str
+
+@dataclass(frozen=True)
+class FillerItemData(ItemData):
+    """Metadata for a repeatable filler item."""
+    weight: int = 1
+
+@dataclass(frozen=True)
+class TilesetData(ItemData):
+    """Metadata for a hero starting tileset."""
+    tiles: tuple[Tile, Tile] | None = None
+
+
+@dataclass(frozen=True)
+class HeroKitData:
+    """Archipelago kit unlocks (ability and starting tilesets) for a hero."""
+    ability: HeroAbility
+    main_tileset: TilesetData
+    alt_tileset: TilesetData
+    random_tileset: TilesetData
+
+
+@dataclass(frozen=True)
+class HeroInfo:
+    """Combined vanilla unlock metadata and Archipelago kit for a hero."""
+    unlock: UnlockData
+    kit: HeroKitData
+
+
+class Tile(Enum):
+    """All unlockable player combat tiles."""
+    KATANA = UnlockData("Katana", 2001, "t_katana")
+    ARROW = UnlockData("Arrow", 2002, "t_arrow")
+    SPEAR = UnlockData("Spear", 2003, "t_spear")
+    SWIRL = UnlockData("Swirl", 2004, "t_swirl")
+    CHARGE = UnlockData("Charge", 2005, "t_charge")
+    BACK_CHARGE = UnlockData("Back Charge", 2006, "t_backCharge")
+    SHADOW_DASH = UnlockData("Shadow Dash", 2007, "t_shadowDash")
+    SHURIKEN = UnlockData("Shuriken", 2008, "t_shuriken")
+    BO = UnlockData("Bo", 2009, "t_bo")
+    LIGHTNING = UnlockData("Lightning", 2010, "t_lightning")
+    CURSE = UnlockData("Curse", 2011, "t_curse")
+    DRAGON_PUNCH = UnlockData("Dragon Punch", 2012, "t_dragon_punch")
+    GRAPPLING_HOOK = UnlockData("Grappling Hook", 2013, "t_grapplingHook")
+    TRAP = UnlockData("Trap", 2015, "t_trap")
+    SMOKE_BOMB = UnlockData("Smoke Bomb", 2016, "t_smokeBomb")
+    TURN_AROUND = UnlockData("Turn Around", 2017, "t_turnAround")
+    EARTH_IMPALE = UnlockData("Earth Impale", 2018, "t_earthImaple")
+    MIRROR = UnlockData("Mirror", 2019, "t_mirror")
+    BACK_STRIKE = UnlockData("Back Strike", 2020, "t_backStrike")
+    SHADOW_KAMA = UnlockData("Shadow Kama", 2021, "t_shadowKama")
+    TETSUBO = UnlockData("Tetsubo", 2022, "t_tetsubo")
+    KUNAI = UnlockData("Kunai", 2023, "t_kunai")
+    BLADE_OF_PATIENCE = UnlockData("Blade of Patience", 2024, "t_bladeOfPatience")
+    DASH = UnlockData("Dash", 2025, "t_dash")
+    CROSSBOW = UnlockData("Crossbow", 2026, "t_crossbow")
+    SWAP_TOSS = UnlockData("Swap Toss", 2027, "t_swapToss")
+    ORIGIN_OF_SYMMETRY = UnlockData("Origin of Symmetry", 2028, "t_originOfSymmetry")
+    TANEGASHIMA = UnlockData("Tanegashima", 2029, "t_tanegashima")
+    SCAR_STRIKE = UnlockData("Scar Strike", 2030, "t_scarStrike")
+    SIGNATURE_MOVE = UnlockData("Signature Move", 2031, "t_signatureMove")
+    METEOR_HAMMER = UnlockData("Meteor Hammer", 2032, "t_meteorHammer")
+    KI_PUSH = UnlockData("Ki Push", 2033, "t_kiPush")
+    TWIN_TESSEN = UnlockData("Twin Tessen", 2034, "t_twinTessen")
+    BACK_SHADOW_DASH = UnlockData("Back Shadow Dash", 2035, "t_backShadowDash")
+    SAI = UnlockData("Sai", 2036, "t_sai")
+    BLAZING_SUISEI = UnlockData("Blazing Suisei", 2037, "t_blazingSuisei")
+    MON = UnlockData("Mon", 2038, "t_mon")
+    HOOKBLADE = UnlockData("Hookblade", 2039, "t_hookblade")
+    NAGIBOKU = UnlockData("Nagiboku", 2040, "t_nagiboku")
+    CHAKRAM = UnlockData("Chakram", 2041, "t_chakram")
+    BACK_SMOKE_BOMB = UnlockData("Back Smoke Bomb", 2042, "t_backsmokebomb")
+    THORNS = UnlockData("Thorns", 2043, "t_thorns")
+
+class HeroAbility(Enum):
+    """All unlockable hero abilities."""
+    SWAP_SPECIAL_MOVE = ItemData("Swap Special Move", 3401)
+    PUSH_SPECIAL_MOVE = ItemData("Push Special Move", 3402)
+    PHASE_SPECIAL_MOVE = ItemData("Phase Special Move", 3403)
+    THROW_SPECIAL_MOVE = ItemData("Throw Special Move", 3404)
+    SWAP_TOSS_SPECIAL_MOVE = ItemData("Swap Toss Special Move", 3405)
+
+class Hero(Enum):
+    """Playable heroes with their unlock metadata, ability, and starting tilesets."""
+    WANDERER = HeroInfo(
+        UnlockData("Wanderer", 3001, "h_wanderer"),
+        HeroKitData(
+            HeroAbility.SWAP_SPECIAL_MOVE,
+            TilesetData("Wanderer Main", 3101, (Tile.SWIRL, Tile.ARROW)),
+            TilesetData("Wanderer Alt", 3201, (Tile.LIGHTNING, Tile.EARTH_IMPALE)),
+            TilesetData("Wanderer Random", 3301),
+        ),
+    )
+    RONIN = HeroInfo(
+        UnlockData("Ronin", 3002, "h_ronin"),
+        HeroKitData(
+            HeroAbility.PUSH_SPECIAL_MOVE,
+            TilesetData("Ronin Main", 3102, (Tile.SPEAR, Tile.SMOKE_BOMB)),
+            TilesetData("Ronin Alt", 3202, (Tile.CROSSBOW, Tile.SWAP_TOSS)),
+            TilesetData("Ronin Random", 3302),
+        ),
+    )
+    SHADOW = HeroInfo(
+        UnlockData("Shadow", 3003, "h_shadow"),
+        HeroKitData(
+            HeroAbility.PHASE_SPECIAL_MOVE,
+            TilesetData("Shadow Main", 3103, (Tile.SWIRL, Tile.GRAPPLING_HOOK)),
+            TilesetData("Shadow Alt", 3203, (Tile.SPEAR, Tile.MIRROR)),
+            TilesetData("Shadow Random", 3303),
+        ),
+    )
+    JUJITSUKA = HeroInfo(
+        UnlockData("Jujitsuka", 3004, "h_jujitsuka"),
+        HeroKitData(
+            HeroAbility.THROW_SPECIAL_MOVE,
+            TilesetData("Jujitsuka Main", 3104, (Tile.DRAGON_PUNCH, Tile.SCAR_STRIKE)),
+            TilesetData("Jujitsuka Alt", 3204, (Tile.SAI, Tile.KI_PUSH)),
+            TilesetData("Jujitsuka Random", 3304),
+        ),
+    )
+    CHAIN_MASTER = HeroInfo(
+        UnlockData("ChainMaster", 3005, "h_chainmaster"),
+        HeroKitData(
+            HeroAbility.SWAP_TOSS_SPECIAL_MOVE,
+            TilesetData("ChainMaster Main", 3105, (Tile.METEOR_HAMMER, Tile.CHARGE)),
+            TilesetData("ChainMaster Alt", 3205, (Tile.TWIN_TESSEN, Tile.HOOKBLADE)),
+            TilesetData("ChainMaster Random", 3305),
+        ),
+    )
+
+class Skill(Enum):
+    """All unlockable skills."""
+    BACKSTABBER = UnlockData("Backstabber", 4101, "s_backstabber")
+    DYNAMIC_BOOST = UnlockData("Dynamic Boost", 4102, "s_dynamicboost")
+    SNIPER = UnlockData("Sniper", 4103, "s_sniper")
+    MINDFULNESS = UnlockData("Mindfulness", 4104, "s_mindfulness")
+    COMBO_COIN = UnlockData("Combo Coin", 4105, "s_combocoin")
+    COMBO_RECHARGE = UnlockData("Combo Recharge", 4106, "s_comborecharge")
+    TRIPLE_COMBO_HEAL = UnlockData("Triple Combo Heal", 4107, "s_triplecomboheal")
+    COMBO_CURSE = UnlockData("Combo Curse", 4108, "s_combocurse")
+    HEALTHY = UnlockData("Healthy", 4109, "s_healthy")
+    BIG_POCKETS = UnlockData("Big Pockets", 4110, "s_bigpockets")
+    FORTRESS = UnlockData("Fortress", 4111, "s_fortress")
+    UNFRIENDLY_FIRE = UnlockData("Unfriendly Fire", 4112, "s_unfriendlyfire")
+    REACTIVE_SHIELD = UnlockData("Reactive Shield", 4113, "s_reactiveshield")
+    SHIELD_RETENTION = UnlockData("Shield Retention", 4114, "s_shieldretention")
+    TWO_WAY_MOVE = UnlockData("Two-Way Move", 4115, "s_twowaymove")
+    QUICK_RECOVERY = UnlockData("Quick Recovery", 4116, "s_quickrecovery")
+    DAMAGING_MOVE = UnlockData("Damaging Move", 4117, "s_damagingmove")
+    COMBO_DEAL = UnlockData("Combo Deal", 4118, "s_combodeal")
+    CURSING_MOVE = UnlockData("Cursing Move", 4119, "s_cursingmove")
+    MONOMANCER = UnlockData("Monomancer", 4120, "s_monomancer")
+    KARMA = UnlockData("Karma", 4121, "s_karma")
+    CLOSE_COMBAT = UnlockData("Close Combat", 4122, "s_closecombat")
+    CENTRAL_DOMINION = UnlockData("Central Dominion", 4123, "s_centraldominion")
+    KOBUSHI_COMBO = UnlockData("Kobushi Combo", 4124, "s_kobushicombo")
+    COMBO_BOON = UnlockData("Combo Boon", 4125, "s_comboboon")
+    CHILLING_BLOOD = UnlockData("Chilling Blood", 4126, "s_chillingblood")
+    IRON_SKIN = UnlockData("Iron Skin", 4127, "s_ironskin")
+    CHIKARA_CRUSH = UnlockData("Chikara Crush", 4128, "s_chikaracrush")
+    MAMUSHI_MOVE = UnlockData("Mamushi Move", 4129, "s_mamushimove")
+    TWO_FACED_DANCER = UnlockData("Two-Faced Dancer", 4130, "s_twofaceddancer")
+    CHILLING_COMBO = UnlockData("Chilling Combo", 4131, "s_chillingcombo")
+    ODD_CURSE = UnlockData("Odd Curse", 4132, "s_oddcurse")
+    OVERFLOW_GUARD = UnlockData("Overflow Guard", 4133, "s_overflowguard")
+    ROGUE_RETAIL = UnlockData("Rogue Retail", 4134, "s_rogueretail")
+    FENGHUANG_FEATHER = UnlockData("Fenghuang Feather", 4135, "s_fenghuangfeather")
+    SEIRYU_SCALE = UnlockData("Seiryu Scale", 4136, "s_seiryuscale")
+
+PROGRESSIVE_DAY = ProgressiveItemData("Progressive Day", 5001, 6)
+
+class FillerItem(Enum):
+    """All filler items."""
+    SKULL = FillerItemData("1 Skull", 5100, 5)
+    SKULLS = FillerItemData("2 Skulls", 5101, 3)
+    SKULL_BUNDLE = FillerItemData("10 Skulls", 5102, 1)
 
 def get_random_filler_item_name(world: "ShogunShowdownWorld") -> str:
-    # TODO: Return filler item name
-    raise NotImplementedError
-
-
-def create_item_with_correct_classification(world: "ShogunShowdownWorld", name: str) -> ShogunShowdownItem:
-    return ShogunShowdownItem(name, ItemClassification.filler, ITEM_NAME_TO_ID[name], world.player)
+    """Get a random filler item name from the world settings."""
+    items = list(FillerItem)
+    weights = [item.value.weight for item in items]
+    return world.random.choices(items, weights=weights)[0].value.name
 
 
 def create_all_items(world: "ShogunShowdownWorld") -> None:
