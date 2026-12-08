@@ -1,10 +1,12 @@
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, ClassVar
 
 from worlds.AutoWorld import World
 
 from . import items, locations, regions, rules, web_world
 from . import options as shogun_options
+
+SHOGUN_SHOWDOWN_NUMBER_BASE = 0
 
 
 class ShogunShowdownWorld(World):
@@ -17,8 +19,12 @@ class ShogunShowdownWorld(World):
     options_dataclass = shogun_options.ShogunShowdownOptions
     options: shogun_options.ShogunShowdownOptions  # type: ignore
 
-    location_name_to_id = locations.LOCATION_NAME_TO_ID
-    item_name_to_id = items.ITEM_NAME_TO_ID
+    location_name_to_id: ClassVar[dict[str, int]] = {
+        name: SHOGUN_SHOWDOWN_NUMBER_BASE + loc_id for name, loc_id in locations.LOCATION_NAME_TO_ID.items()
+    }
+    item_name_to_id: ClassVar[dict[str, int]] = {
+        name: SHOGUN_SHOWDOWN_NUMBER_BASE + item_id for name, item_id in items.ITEM_NAME_TO_ID.items()
+    }
 
     def create_regions(self) -> None:
         regions.create_and_connect_regions(self)

@@ -6,8 +6,6 @@ from typing import TYPE_CHECKING
 
 from BaseClasses import Item, ItemClassification
 
-SHOGUN_SHOWDOWN_NUMBER_BASE = 0
-
 if TYPE_CHECKING:
     from .world import ShogunShowdownWorld
 
@@ -312,6 +310,6 @@ def create_item_with_correct_classification(world: ShogunShowdownWorld, item_nam
     return ShogunShowdownItem(
         name=item_name,
         player=world.player,
-        code=item_data.id,
+        code=world.item_name_to_id[item_name],
         classification=classification,
     )

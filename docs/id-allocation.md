@@ -2,7 +2,7 @@
 
 Reference for all numeric IDs used across `shogun_showdown` (Python `apworld`) and `ShogunShowdown.Archipelago` (C# BepInEx mod).
 
-Base offset: `SHOGUN_SHOWDOWN_NUMBER_BASE = 0` (defined in `shogun_showdown/items.py`).
+Base offset: `SHOGUN_SHOWDOWN_NUMBER_BASE = 0` (defined in `shogun_showdown/world.py`).
 
 ---
 
