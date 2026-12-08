@@ -12,6 +12,7 @@ class ShogunShowdownWorld(World):
 
     game = "Shogun Showdown"
     web = web_world.ShogunShowdownWebWorld()
+    origin_region_name = regions.Regions.CAMP.value
 
     options_dataclass = shogun_options.ShogunShowdownOptions
     options: shogun_options.ShogunShowdownOptions  # type: ignore

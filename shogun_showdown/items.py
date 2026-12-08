@@ -297,7 +297,7 @@ def _default_classification(item_data: ItemData) -> ItemClassification:
     return ItemClassification.useful
 
 
-def create_item_with_correct_classification(world: ShogunShowdownWorld, item_name: str) -> Item:
+def create_item_with_correct_classification(world: ShogunShowdownWorld, item_name: str) -> ShogunShowdownItem:
     """Create an item with its explicit override or category default, plus rule/option overrides."""
     item_data = ITEMS_BY_NAME.get(item_name)
     if item_data is None:
