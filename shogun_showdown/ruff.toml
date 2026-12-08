@@ -1,0 +1,22 @@
+line-length = 120
+indent-width = 4
+target-version = "py312"
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+
+[lint]
+# Aligned with Archipelago's ruff.toml
+select = ["B", "C", "E", "F", "W", "I", "N", "Q", "UP", "RET", "RSE", "RUF", "ISC", "PLC", "PLE", "PLW", "T20", "PERF"]
+ignore = [
+    "B011",     # In AP, assert False is used because asserts are stripped in release builds
+    "C901",     # Complexity limit
+    "N818",     # Exception suffix naming
+    "PLC0415",  # Local imports are fine & often necessary in AP worlds
+    "PLC1802",  # Implicit truthiness of len() can change semantics
+    "PLC1901",  # Empty string comparison
+    "PLE1141",  # False positives on tuple dict keys
+    "UP015",    # Explicit "r" mode in open() calls
+]
