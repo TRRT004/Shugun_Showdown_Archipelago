@@ -154,6 +154,40 @@ class IncludeAchievements(Toggle):
     default = False
 
 
+class RegionSanity(Choice):
+    """
+    Whether to include visiting each island as a location check, and at what granularity.
+    - disabled: No island visit checks.
+    - islands: One check per island (13 locations).
+    - islands_per_day: One check per island on each Day (85 locations).
+    """
+
+    display_name = "Region Sanity"
+
+    option_disabled = 0
+    option_islands = 1
+    option_islands_per_day = 2
+
+    default = option_disabled
+
+
+class WaveSanity(Choice):
+    """
+    Whether to include clearing each combat wave room as a location check, and at what granularity.
+    - disabled: No wave room checks.
+    - waves: One check per wave room across all islands (25 locations).
+    - waves_per_day: One check per wave room on each Day 1-7 (175 locations).
+    """
+
+    display_name = "Wave Sanity"
+
+    option_disabled = 0
+    option_waves = 1
+    option_waves_per_day = 2
+
+    default = option_disabled
+
+
 class GoalType(Choice):
     """
     The goal type for the game.
@@ -251,14 +285,47 @@ class GoalHeroes(Range):
     default = 1
 
 
-class StampsAsChecks(Toggle):
+class StampsAsChecks(Choice):
     """
-    Whether to treat stamps as checks in the game when a `stamp` goal isn't used.
+    Whether to treat hero stamps as checks in the game (when a `stamp` goal isn't used), and at what granularity.
+    - disabled: No stamp checks.
+    - red: One check per regular (red) stamp per hero (25 locations).
+    - red_and_black: One check per regular (red) and ultimate (black) stamp per hero (50 locations).
     """
 
     display_name = "Stamps as Checks"
 
-    # The default is to treat stamps as checks
+    option_disabled = 0
+    option_red = 1
+    option_red_and_black = 2
+
+    default = option_disabled
+
+
+class HeroClearsSanity(Choice):
+    """
+    Whether to include winning runs with each hero as location checks, and at what granularity.
+    - disabled: No per-hero clear checks.
+    - per_hero: One check for winning with each hero (5 locations).
+    - per_hero_per_day: One check for winning with each hero on each Day 1-7 (35 locations).
+    """
+
+    display_name = "Hero Clears Sanity"
+
+    option_disabled = 0
+    option_per_hero = 1
+    option_per_hero_per_day = 2
+
+    default = option_disabled
+
+
+class EnemySanity(Toggle):
+    """
+    Whether to include the first kill of each non-boss enemy type (21 enemies) as location checks.
+    """
+
+    display_name = "Enemy Sanity"
+
     default = False
 
 
@@ -377,11 +444,15 @@ class ShogunShowdownOptions(PerGameCommonOptions):
     logic_difficulty: LogicDifficulty
     death_link: DeathLink
     include_achievements: IncludeAchievements
+    region_sanity: RegionSanity
+    wave_sanity: WaveSanity
     goal_type: GoalType
     goal_day: GoalDayNumber
     goal_heroes: GoalHeroes
     stamp_goal: StampGoal
     stamps_as_checks: StampsAsChecks
+    hero_clears_sanity: HeroClearsSanity
+    enemy_sanity: EnemySanity
     trap_release_cooldown: TrapReleaseCooldown
     trap_percentage: TrapPercentage
     trap_weights: TrapWeights

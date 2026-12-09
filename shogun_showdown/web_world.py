@@ -5,14 +5,17 @@ from worlds.AutoWorld import WebWorld
 from Options import OptionGroup
 
 from .options import (
+    EnemySanity,
     FillerReleaseCooldown,
     GoalDayNumber,
     GoalHeroes,
     GoalType,
+    HeroClearsSanity,
     IncludeAchievements,
     LogicDifficulty,
     ProgressiveDays,
     RandomizeShopUpgrades,
+    RegionSanity,
     SkullMultiplier,
     StampGoal,
     StampsAsChecks,
@@ -22,6 +25,7 @@ from .options import (
     TrapPercentage,
     TrapReleaseCooldown,
     TrapWeights,
+    WaveSanity,
 )
 
 
@@ -39,7 +43,11 @@ class ShogunShowdownWebWorld(WebWorld):
                 LogicDifficulty,
                 RandomizeShopUpgrades,
                 IncludeAchievements,
+                RegionSanity,
+                WaveSanity,
                 StampsAsChecks,
+                HeroClearsSanity,
+                EnemySanity,
                 SkullMultiplier,
             ],
         ),
