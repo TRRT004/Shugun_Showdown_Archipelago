@@ -22,8 +22,10 @@ public class Plugin : BaseUnityPlugin
     internal SpriteLoader SpriteLoader { get; private set; } = null!;
     internal ShopScoutCache ShopScoutCache { get; private set; } = null!;
     internal ItemReceiver ItemReceiver { get; private set; } = null!;
+    internal DeferredDeliveryManager DeferredDelivery { get; private set; } = null!;
     internal ConnectionUI ConnectionUI { get; private set; } = null!;
     internal ArchipelagoChatUI ChatUI { get; private set; } = null!;
+    internal DeliveryQueueHUD DeliveryQueueHUD { get; private set; } = null!;
     internal NotificationBridge NotificationBridge { get; private set; } = null!;
 
     private Harmony? _harmony;
@@ -39,8 +41,10 @@ public class Plugin : BaseUnityPlugin
         SpriteLoader = new SpriteLoader(PluginConfig);
         ShopScoutCache = new ShopScoutCache(Client, SpriteLoader);
         ItemReceiver = new ItemReceiver(Client);
+        DeferredDelivery = new DeferredDeliveryManager();
         ConnectionUI = new ConnectionUI(PluginConfig, Client);
         ChatUI = new ArchipelagoChatUI(Client);
+        DeliveryQueueHUD = new DeliveryQueueHUD(PluginConfig, DeferredDelivery);
         NotificationBridge = new NotificationBridge(PluginConfig, Client);
 
         Client.OnConnected += HandleConnected;
@@ -57,6 +61,8 @@ public class Plugin : BaseUnityPlugin
     {
         ApState = ApSaveData.LoadOrCreate(seed, slot);
         SaveIsolationPatches.ActivateApProfile(seed, slot);
+        DeferredDelivery.ResetCounters(slotData);
+        DeferredDelivery.EnsureSubscribed();
         ShopScoutCache.ScoutAllShops(slotData.RandomizeShopUpgrades);
         ItemReceiver.ProcessPendingItems(ApState);
         ChatUI.PushSystemNotice($"Connected to Archipelago ({slot} @ {seed}). AP save active.");
@@ -81,6 +87,7 @@ public class Plugin : BaseUnityPlugin
     private void Update()
     {
         Client.DrainMainThreadQueue();
+        DeferredDelivery.EnsureSubscribed();
 
         if (!_autoConnectAttempted && PluginConfig.AutoConnect.Value && SaveDataManager.Instance != null)
         {
@@ -108,5 +115,6 @@ public class Plugin : BaseUnityPlugin
     {
         ConnectionUI.OnGUI();
         ChatUI.OnGUI();
+        DeliveryQueueHUD.OnGUI();
     }
 }
