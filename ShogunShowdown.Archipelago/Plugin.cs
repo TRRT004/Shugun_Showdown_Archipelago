@@ -24,6 +24,7 @@ public class Plugin : BaseUnityPlugin
     internal ItemReceiver ItemReceiver { get; private set; } = null!;
     internal DeferredDeliveryManager DeferredDelivery { get; private set; } = null!;
     internal CheckTracker CheckTracker { get; private set; } = null!;
+    internal GoalAndDeathLinkManager GoalAndDeathLink { get; private set; } = null!;
     internal ConnectionUI ConnectionUI { get; private set; } = null!;
     internal ArchipelagoChatUI ChatUI { get; private set; } = null!;
     internal DeliveryQueueHUD DeliveryQueueHUD { get; private set; } = null!;
@@ -44,6 +45,7 @@ public class Plugin : BaseUnityPlugin
         ItemReceiver = new ItemReceiver(Client);
         DeferredDelivery = new DeferredDeliveryManager();
         CheckTracker = new CheckTracker(Client);
+        GoalAndDeathLink = new GoalAndDeathLinkManager(Client);
         ConnectionUI = new ConnectionUI(PluginConfig, Client);
         ChatUI = new ArchipelagoChatUI(Client);
         DeliveryQueueHUD = new DeliveryQueueHUD(PluginConfig, DeferredDelivery);
@@ -66,8 +68,11 @@ public class Plugin : BaseUnityPlugin
         DeferredDelivery.ResetCounters(slotData);
         DeferredDelivery.EnsureSubscribed();
         CheckTracker.EnsureSubscribed();
+        GoalAndDeathLink.ResetForNewSession();
+        GoalAndDeathLink.EnsureSubscribed();
         ShopScoutCache.ScoutAllShops(slotData.RandomizeShopUpgrades);
         ItemReceiver.ProcessPendingItems(ApState);
+        GoalAndDeathLink.EvaluateGoal();
         ChatUI.PushSystemNotice($"Connected to Archipelago ({slot} @ {seed}). AP save active.");
     }
 
@@ -92,6 +97,7 @@ public class Plugin : BaseUnityPlugin
         Client.DrainMainThreadQueue();
         DeferredDelivery.EnsureSubscribed();
         CheckTracker.EnsureSubscribed();
+        GoalAndDeathLink.EnsureSubscribed();
 
         if (!_autoConnectAttempted && PluginConfig.AutoConnect.Value && SaveDataManager.Instance != null)
         {
