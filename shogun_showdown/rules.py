@@ -47,8 +47,6 @@ _HERO_TILESET_LOC_TO_HERO: dict[HeroTilesetLocation, Hero] = {
 
 def _has_playable_hero(state: CollectionState, player: int, hero: Hero) -> bool:
     """Return True when at least one starting tileset for `hero` is unlocked."""
-    # TODO: In the C# mod, patch PickTilesForRandomDeck() to handle < 2 unlocked tiles
-    # or no tiles from GameParams.randomStartingDeckShortlist.
     kit = hero.value.kit
     return state.has_any((kit.main_tileset.name, kit.alt_tileset.name, kit.random_tileset.name), player)
 
@@ -97,8 +95,6 @@ def _set_location_rules(world: ShogunShowdownWorld) -> None:
             lambda state, h=hero: _has_playable_hero(state, player, h),
         )
 
-    # TODO: In the C# mod, guard WarriorGamble.CanUpgradeTile when < 2 unlocked tiles exist
-    # (and gate FIRST_WARRIOR_GAMBLE on 2 Tiles here if not handled in-game).
     set_rule(
         world.get_location(RunMilestoneLocation.FIRST_HERO_ABILITY_USE.value.name),
         lambda state: state.has_group("Hero Abilities", player, 1),
