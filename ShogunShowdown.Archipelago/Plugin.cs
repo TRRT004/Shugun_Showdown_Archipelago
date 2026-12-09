@@ -3,6 +3,7 @@ using BepInEx.Logging;
 using HarmonyLib;
 using ShogunShowdown.Archipelago.Config;
 using ShogunShowdown.Archipelago.Core;
+using ShogunShowdown.Archipelago.Gameplay;
 using ShogunShowdown.Archipelago.Patches;
 using ShogunShowdown.Archipelago.UI;
 using UnityEngine;
@@ -18,6 +19,9 @@ public class Plugin : BaseUnityPlugin
     internal PluginConfig PluginConfig { get; private set; } = null!;
     internal ArchipelagoClient Client { get; private set; } = null!;
     internal ApSaveData ApState { get; private set; } = new();
+    internal SpriteLoader SpriteLoader { get; private set; } = null!;
+    internal ShopScoutCache ShopScoutCache { get; private set; } = null!;
+    internal ItemReceiver ItemReceiver { get; private set; } = null!;
     internal ConnectionUI ConnectionUI { get; private set; } = null!;
     internal ArchipelagoChatUI ChatUI { get; private set; } = null!;
     internal NotificationBridge NotificationBridge { get; private set; } = null!;
@@ -32,12 +36,16 @@ public class Plugin : BaseUnityPlugin
 
         PluginConfig = new PluginConfig(Config);
         Client = new ArchipelagoClient();
+        SpriteLoader = new SpriteLoader(PluginConfig);
+        ShopScoutCache = new ShopScoutCache(Client, SpriteLoader);
+        ItemReceiver = new ItemReceiver(Client);
         ConnectionUI = new ConnectionUI(PluginConfig, Client);
         ChatUI = new ArchipelagoChatUI(Client);
         NotificationBridge = new NotificationBridge(PluginConfig, Client);
 
         Client.OnConnected += HandleConnected;
         Client.OnDisconnected += HandleDisconnected;
+        Client.OnItemsUpdated += HandleItemsUpdated;
 
         _harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
         _harmony.PatchAll();
@@ -49,11 +57,22 @@ public class Plugin : BaseUnityPlugin
     {
         ApState = ApSaveData.LoadOrCreate(seed, slot);
         SaveIsolationPatches.ActivateApProfile(seed, slot);
+        ShopScoutCache.ScoutAllShops(slotData.RandomizeShopUpgrades);
+        ItemReceiver.ProcessPendingItems(ApState);
         ChatUI.PushSystemNotice($"Connected to Archipelago ({slot} @ {seed}). AP save active.");
+    }
+
+    private void HandleItemsUpdated()
+    {
+        if (Client.IsConnected)
+        {
+            ItemReceiver.ProcessPendingItems(ApState);
+        }
     }
 
     private void HandleDisconnected(string reason)
     {
+        ShopScoutCache.Clear();
         SaveIsolationPatches.DeactivateApProfile();
         ApState = new ApSaveData();
         ChatUI.PushSystemNotice($"Disconnected from Archipelago ({reason}). Restored vanilla save.", "#FA8072");

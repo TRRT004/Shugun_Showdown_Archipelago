@@ -42,7 +42,7 @@ public static class SaveIsolationPatches
             SaveDataManager.Instance.LoadSaveData();
             SaveDataManager.Instance.LoadRunSaveData();
             Globals.ForcePlayTutorial = false;
-            Globals.KillCount = SaveDataManager.Instance.saveData.metaCurrency;
+            SkullMultiplierPatches.SuppressNext(() => Globals.KillCount = SaveDataManager.Instance.saveData.metaCurrency);
             Globals.NRuns = SaveDataManager.Instance.saveData.nRuns;
 
             if (UnlocksManager.Instance != null)
@@ -66,7 +66,7 @@ public static class SaveIsolationPatches
         {
             SaveDataManager.Instance.LoadSaveData();
             SaveDataManager.Instance.LoadRunSaveData();
-            Globals.KillCount = SaveDataManager.Instance.saveData.metaCurrency;
+            SkullMultiplierPatches.SuppressNext(() => Globals.KillCount = SaveDataManager.Instance.saveData.metaCurrency);
             Globals.NRuns = SaveDataManager.Instance.saveData.nRuns;
 
             if (UnlocksManager.Instance != null)
