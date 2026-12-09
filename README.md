@@ -1,24 +1,44 @@
 # Shogun Showdown Archipelago
 
-An [Archipelago](https://archipelago.gg/) multiworld randomizer integration for **Shogun Showdown**, consisting of a **BepInEx 5 (Mono)** client mod and a `shogun_showdown.apworld` world definition.
+An [Archipelago](https://archipelago.gg/) multiworld randomizer integration for **Shogun Showdown**, consisting of a **BepInEx 5 (Mono)** client mod (`ShogunShowdown.Archipelago`) and a Python Archipelago world (`shogun_showdown`).
 
-> **Status:** Planning & architecture phase (pre-alpha). No playable release yet.
+> **Status:** Alpha — both `shogun_showdown` (apworld) and `ShogunShowdown.Archipelago` (BepInEx 5 plugin) are implemented and building cleanly; ready for in-game multiworld playtesting.
 
 ## Overview
 
-- **Client Mod (`ShogunShowdown.Archipelago`):** C# (`.NET Standard 2.1`) BepInEx 5 plugin using `Archipelago.MultiClient.Net` and Harmony to isolate AP save files, gate unlocks behind multiworld items, and report boss/island/shop/quest/stamp checks.
-- **APWorld (`shogun_showdown.apworld`):** Python Archipelago world defining progressive hero + special ability unlocks, combat tiles, skills, Day progression, logic rules, and configurable goals (Shogun clears or Red/Black Hero Stamps).
+- **Client Mod (`ShogunShowdown.Archipelago`):** C# (`.NET Standard 2.1`) BepInEx 5 plugin using `Archipelago.MultiClient.Net` and Harmony to:
+  - Isolate per-seed/per-slot AP saves (`AP_<seed>_<slot>_SaveData.dat`, `_RunSaveData.dat`, and `_ApState.json`) while keeping vanilla saves and `Options.dat` untouched.
+  - Gate tiles, skills, hero starting decks (Main/Alt/Random), hero `SpecialMove` abilities, Ascension Days (`Progressive Day`), and in-game shop slots behind multiworld items.
+  - Scout Meta-Shop and In-Game Shop Upgrade checks with colored item names, recipient info, and custom PNG sprite support (falling back to the embedded Archipelago logo).
+  - Provide an `F8` connection overlay, an `F9` graphic Archipelago chat/activity feed (with `!hint` / chat input), and an explicit **AP Delivery Queue HUD** showing upcoming traps and rewards with exact turn countdowns.
+  - Deliver run-scoped fillers and traps via a turn-cooldown queue during active combat, report all progression/sanity checks, evaluate all 4 goal types, and support DeathLink.
+- **APWorld (`shogun_showdown`):** Python Archipelago world defining hero starting tileset & ability unlocks, 42 combat tiles, 36 skills, progressive Day progression, in-game shop slot upgrades, weighted fillers & 5 trap types, optional sanity pools (`region_sanity`, `wave_sanity`, `stamps_as_checks`, `hero_clears_sanity`, `enemy_sanity`, `include_achievements`), logic difficulty presets, and configurable goals.
+
+## Build & Usage
+
+1. Copy `ShogunShowdown.Archipelago/.env.example` to `ShogunShowdown.Archipelago/.env` and set `SHOGUN_SHOWDOWN_DIR` to your Shogun Showdown install path (or place `Assembly-CSharp.dll` and `Newtonsoft.Json.dll` in `ShogunShowdown.Archipelago/libs/`).
+2. Build and auto-deploy to `BepInEx/plugins/ShogunShowdown.Archipelago`:
+   ```powershell
+   dotnet build ShogunShowdown.Archipelago\ShogunShowdown.Archipelago.csproj -c Debug
+   ```
+3. Launch *Shogun Showdown*:
+   - Press **`F8`** to open the Archipelago Connection overlay and connect to your server (switches cleanly to the AP save profile).
+   - Press **`F9`** to expand/collapse the graphic Archipelago chat & activity feed.
+   - *(Optional)* Drop custom `.png` icons into `BepInEx/plugins/ShogunShowdown.Archipelago/sprites/` (`<game>/<item>.png`, `<item>.png`, `<classification>.png`, or `<game>/default.png`) to override the default Archipelago shop icon.
 
 ## Documentation
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — High-level system overview and component responsibilities.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — High-level system overview, repository layout, and component responsibilities.
 - [docs/architecture-and-design-plan.md](docs/architecture-and-design-plan.md) — Detailed technical design, game hook points, item/location mapping, and YAML options.
+- [docs/id-allocation.md](docs/id-allocation.md) — Numeric item and location ID allocation shared between `shogun_showdown` and `ShogunShowdown.Archipelago`.
+- [docs/game-enums-reference.md](docs/game-enums-reference.md) — Extracted *Shogun Showdown* enums and `UnlocksID` mappings from `Assembly-CSharp.dll`.
 
-## Requirements (Planned)
+## Requirements
 
 - **Shogun Showdown** (Steam / PC, Unity `2021.3.43f1` Mono)
 - **BepInEx 5.x (win_x64)**
-- **Archipelago** (for generating/hosting multiworld seeds)
+- **.NET SDK** (to build `ShogunShowdown.Archipelago` targeting `netstandard2.1`)
+- **Archipelago** (for generating/hosting multiworld seeds with `shogun_showdown`)
 
 ## License
 

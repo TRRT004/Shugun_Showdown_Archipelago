@@ -15,10 +15,10 @@ The integration consists of two components:
 
 1. **`ShogunShowdown.Archipelago` (C# / BepInEx 5 Plugin)**
    - Targets `.NET Standard 2.1` (compatible with Unity `2021.3.43f1` Mono).
-   - Uses `Archipelago.MultiClient.Net` for WebSocket communication and reuses the game's existing `Newtonsoft.Json.dll` in `Managed/`.
-   - Uses Harmony (`0Harmony` bundled with BepInEx) to isolate saves, intercept unlocks, and report checks.
+   - Uses `Archipelago.MultiClient.Net` (`6.7.1`) for WebSocket communication and reuses the game's existing `Newtonsoft.Json.dll` in `Managed/`.
+   - Uses Harmony (`0Harmony` bundled with BepInEx) to isolate saves, intercept unlocks, gate progression, scout shops, and report checks.
 
-2. **`shogun_showdown.apworld` (Python)**
+2. **`shogun_showdown` (Python Archipelago World)**
    - Defines the item pool, location table, progression logic, YAML options, and victory conditions for the Archipelago generator/server.
 
 ---
@@ -26,80 +26,79 @@ The integration consists of two components:
 ## 3. BepInEx Plugin Design (`ShogunShowdown.Archipelago`)
 
 ### A. `ArchipelagoClient` (Session & Thread Marshaling)
-- Manages `ArchipelagoSession` (`TryConnectAndLogin`, disconnect/reconnect, sending `LocationChecks`, sending `StatusUpdate.Goal`).
-- `Archipelago.MultiClient.Net` invokes item/message callbacks on background threads; incoming actions are queued into a `ConcurrentQueue<Action>` and drained on Unity's main thread inside `Update()`.
-- Tracks the last processed `ReceivedItems` index in the Archipelago save data so permanent unlocks and consumable/filler rewards (such as Skulls) are not duplicated on reconnect.
+- Manages `ArchipelagoSession` (`TryConnectAndLogin`, disconnect/reconnect, sending `LocationChecks`, `SendGoalComplete`, `SendChatMessage`, `ScoutLocations`, and `DeathLinkService`).
+- `Archipelago.MultiClient.Net` invokes item/message/DeathLink callbacks on background threads; incoming actions are queued into a `ConcurrentQueue<Action>` and drained on Unity's main thread inside `Plugin.Update()`.
+- Tracks `LastProcessedItemIndex` in `ApSaveData` (`AP_<seed>_<slot>_ApState.json`) so permanent unlocks and consumable/currency/trap rewards are not duplicated on reconnect.
 
-### B. `SaveIsolationPatch` (Save File Separation)
-- Hooks `SaveDataManager.SaveDataFileName` and `SaveDataManager.RunSaveDataFileName` (which normally return `"SaveData.dat"` and `"RunSaveData.dat"`).
-- Redirects them to per-seed/per-slot filenames (e.g., `AP_<seed>_<slot>_SaveData.dat` and `AP_<seed>_<slot>_RunSaveData.dat`), leaving vanilla saves and `Options.dat` untouched.
+### B. `SaveIsolationPatches` (Save File Separation)
+- Hooks `SaveDataManager.SaveDataFileName` and `SaveDataManager.RunSaveDataFileName` getters (which normally return `"SaveData.dat"` and `"RunSaveData.dat"`).
+- Redirects them to per-seed/per-slot filenames (`AP_<seed>_<slot>_SaveData.dat` and `AP_<seed>_<slot>_RunSaveData.dat`) while connected, leaving vanilla saves and `Options.dat` untouched.
+- Launches in vanilla mode, switches to the AP save profile on connect (suppressing `Globals.ForcePlayTutorial` on fresh AP saves and reloading `TitleScreen`), and restores vanilla saves on disconnect.
 
-### C. `UnlocksPatch` (Gating & Granting `UnlocksID.UnlockID`)
-- **Outgoing (Checks):** Harmony prefix on `UnlocksManager.Unlock(UnlockID id)` (and `Quest.QuestCompleted` / `UnlockTileShopItem.Buy` / `UnlockSkillShopItem.Buy`):
-  - When triggered by normal gameplay, cancels the vanilla unlock and sends the corresponding Archipelago location check instead.
-- **Incoming (Items):** Uses an internal bypass flag when `ArchipelagoClient` receives an item from the server, calling `UnlocksManager.Unlock(id)` directly so the game's native `UnlocksSaveData` updates and persists cleanly.
+### C. `UnlocksAndQuestsPatches`, `HeroAndDeckPatches`, `DaySelectionPatches`, `SkullMultiplierPatches`
+- **Outgoing (Checks):** Harmony prefix on `UnlocksManager.Unlock(UnlockID id)` reports mapped progression/achievement checks and blocks vanilla local unlocks for randomized tiles, skills, heroes, and progressive Day unlocks.
+- **Incoming (Items):** `ItemReceiver` uses `BypassUnlockGate` when granting `UnlockID.t_*` / `s_*` / `h_*` items from the server so `UnlocksSaveData` updates cleanly.
+- **Heroes, Decks & Abilities:** `HeroAndDeckPatches` gates `Hero.Unlocked`, `IsDeckUnlocked`, `AltDeckUnlocked`, `RandomDeckUnlocked`, `SpecialMove.IsEnabled`, and `StartingDeckSelection`, and includes a `PickTilesForRandomDeck()` fallback when `< 2` tiles are unlocked.
+- **Progressive Days & Skull Multiplier:** `DaySelectionPatches` caps selectable Ascension Days to `1 + ProgressiveDaysReceived` when `ProgressiveDays` is enabled; `SkullMultiplierPatches` scales run-earned skulls by `SlotData.SkullMultiplier`.
+- **Steam Achievements:** `Quest.SetSteamAchievementIfNotAlreadyObtained()` is suppressed while connected unless `AllowSteamAchievements` is enabled in BepInEx config.
 
-### D. `CheckHooks` (Bosses, Islands, Days & Quests)
-- **Bosses & Islands:** Hook `BossRoom.BossDied` (inspecting `Boss.EnemyEnum` and `Globals.Day`), `EventsManager.Instance.IslandCleared`, and Shogun defeat milestones (`q_shogun_defeated`, `q_shogun_day_2_defeated` .. `q_shogun_day_7_defeated`).
-- **Meta-Shop (`CampRoom`):** Repurpose `UnlockTileShopItem` / `UnlockSkillShopItem` slots as Archipelago shop checks bought with Skulls (`Globals.KillCount`).
-- **Quests / Achievements (`Quest.QuestCompleted`):** In Shogun Showdown, Steam achievements map 1:1 to `Quest` objects (`Quest.SetSteamAchievementIfNotAlreadyObtained()` uses `unlockID.ToString()`). Hooking `Quest.QuestCompleted()` covers both in-game quests and Steam achievements (and `Quest.SetSteamAchievementIfNotAlreadyObtained()` can optionally be suppressed during AP runs if desired).
+### D. `ShopScoutCache`, `SpriteLoader` & `ShopPatches`
+- **Scouting:** Scouts all Meta-Shop (`6000–6052`) and In-Game Shop Upgrade (`6100–6115`) checks on connect.
+- **Custom Sprites:** `SpriteLoader` resolves custom `.png` icons from `<PluginDir>/sprites/` (`<game>/<item>.png` → `<item>.png` → `<classification>.png` → `<game>/default.png`) and falls back to the embedded official Archipelago logo (`Assets/ap_logo.png`).
+- **Meta-Shop & In-Game Shop Upgrades:** `ShopPatches` gates Meta-Shop `CanBeSold` on `!PurchasedMetaShopChecks.Contains(locId)` (so receiving a tile/skill from AP doesn't hide its shop check), renders scouted names/descriptions/sprites on `ShopItemUI`, and drives in-game shop slot counts from `UnlockedShopSlots` when `RandomizeShopUpgrades` is enabled.
 
-### E. `ConnectionUI` & Notifications
-- Minimal IMGUI (`OnGUI`) or toggleable overlay (e.g., `F8`) for Host/Port, Slot Name, Password, Connect/Disconnect, and connection status.
-- **In-game Notifications:** Can reuse `EventsManager.Instance.PushNotification` (used natively by `Quest.QuestCompleted`) or `UnlockBanner` / a lightweight HUD log for sending and receiving multiworld items.
+### E. `CheckTracker`, `CombatCheckPatches` & `GoalAndDeathLinkManager`
+- **Check Hooks:** Subscribes to `EventsManager.Instance` (`EnterRoom`, `EndOfCombat`, `IslandCleared`, `BossDied`, `EnemyDied`, `PickupPickedUp`, `PotionUsed`, `TileUpgraded`, `ShopItemBought`, `HeroPerformedSpecialMove`, `HeroStampObtained`, `GameOver`) plus `WarriorGambleUpgrade.Upgrade` (and guards `WarriorGambleUpgrade.CanUpgradeTile` when `< 2` unlocked tiles exist).
+- **Goals & DeathLink:** Evaluates all 4 `GoalType` modes (`beat_the_shogun`, `beat_corrupted_soul`, `red_stamps`, `black_stamps`) and wires `DeathLinkService` without echo loops.
 
-### F. Deferred Filler & Trap Delivery Queue
+### F. UI & Notifications (`ConnectionUI`, `ArchipelagoChatUI`, `DeliveryQueueHUD`, `NotificationBridge`)
+- **`ConnectionUI` (`F8`):** IMGUI overlay for Host/Port, Slot Name, Password, Connect/Disconnect, and connection status.
+- **`ArchipelagoChatUI` (`F9`):** Graphic activity & chat feed (auto-fading when collapsed, scrollable with rich-text player/item/location colors and chat/`!hint` input when expanded).
+- **`DeliveryQueueHUD`:** Explicit graphic HUD panel visible during combat (and optionally in Camp) showing the next queued trap, next queued reward, and exact turns remaining until each triggers.
+- **`NotificationBridge`:** Forwards key AP item/goal notifications to `EventsManager.Instance.PushNotification`.
+
+### G. `DeferredDeliveryManager` (Filler & Trap Queue)
 - **Immediate vs. Deferred Items:**
-  - **Meta-fillers (Skulls):** Applied immediately on receipt (including in `CampRoom`), since Skulls are spent in the camp meta-shop.
-  - **Run-scoped fillers & traps (e.g., coins, heals, consumables, traps):** If received while in `CampRoom` or outside active runs, they are acknowledged in `ReceivedItems` immediately (to prevent duplication on reconnect) and stored in a persisted pending queue in Archipelago save data.
+  - **Meta-fillers (Skulls):** Applied immediately on receipt (bypassing `SkullMultiplier`).
+  - **Run-scoped fillers (Coins, Consumables) & Traps:** Persisted in `ApSaveData.PendingRunFillers` / `PendingRunTraps` so reconnects never duplicate items.
 - **Gradual Mid-Run Release:**
-  - Queued items are **not** dumped all at once when a run starts. Instead, they are released during active combat after a **static number of turns** between triggers (never in camp, shops, or menus) to avoid unfair bursts.
-  - **Level Drop Delivery (Coins & Consumables):** Released coins and explicit consumable fillers (`PotionEnum`) spawn as pickups onto a valid empty tile in the current level (before room-clear transitions) so native pickup/slot-swapping rules apply cleanly.
-  - **Run End & Visibility:** Define explicit run-end behavior (e.g., capping or clearing leftover traps on death to prevent death spirals, while optionally carrying positive run fillers) and show a lightweight HUD/toast indicator when a queued item triggers.
+  - Released on `BeginningOfCombatTurn` inside active `CombatRoom` encounters according to `FillerReleaseCooldown` and `TrapReleaseCooldown` (never in Camp, shops, menus, or cleared rooms).
+  - **Consumables:** Spawned onto an unoccupied grid cell via `PickupFactory.Instance.InstantiatePickup(...)`.
+  - **Traps (`5201–5205`):** `Skip a Turn`, `Take 1 Damage`, `Get Cursed`, `Lose a Consumable`, and `Spawn a Charger`.
+  - **Run End Policy:** Leftover queued **traps** are cleared on player death (`GameOver(false)`) to prevent death spirals, while queued positive **run fillers** remain persisted for subsequent runs.
 
 ---
 
-## 4. Archipelago World Design (`shogun_showdown.apworld`)
+## 4. Archipelago World Design (`shogun_showdown`)
 
-### A. Item Pool (Mapped to `UnlocksID.UnlockID`)
-- **Heroes & Special Abilities (Progressive Unlocks):**
-  - The chosen `starting_hero` (default `wanderer`) starts unlocked, with 1 item unlocking their `SpecialMove`.
-  - The remaining 4 heroes (`Wanderer`, `Ronin`, `Shadow`, `Jujitsuka`, `ChainMaster` minus the starting hero) are **2-stage progressive items** (e.g., `Progressive Ronin` ×2):
-    - **1st copy:** Unlocks the hero (`h_wanderer`, `h_ronin`, `h_shadow`, `h_jujitsuka`, `h_chainmaster`).
-    - **2nd copy:** Enables that hero's `SpecialMove` (`SwapSpecialMove`, `PushSpecialMove`, `PhaseSpecialMove`, `ThrowSpecialMove`, `SwapTossSpecialMove`) via `SpecialMove.IsEnabled`.
-  - *Prerequisite / Logic option:* Require at least 1 (or both) of a hero's `MainDeck` basic tiles (e.g., `Spear` / `SmokeBomb` for Ronin) in `apworld` logic before that hero is considered playable for hero-specific checks.
-- **Combat Tiles (42 items):** `t_katana` through `t_thorns`.
-  - *Design note:* If starter `MainDeck` tiles are randomized in the pool, `apworld` logic should require at least 1–2 of a hero's `MainDeck` tiles (or pre-unlock them) before that hero is considered playable.
-- **Skills (36 items):** `s_backstabber` through `s_seiryuscale`.
-- **Progressive Day Unlocks (optional, 6 items):** Gates Ascension Days 2–7 (`q_shogun_defeated` .. `q_shogun_day_6_defeated`) so higher Days unlock via multiworld progression rather than solely local clears.
-- **Filler / Traps:** Skull bundles (`Globals.KillCount`) for meta-shop checks, starting run coins, or optional trap items.
+### A. Item Pool
+- **Hero Starting Kits (`3101–3305`) & Abilities (`3401–3405`):**
+  - Each of the 5 heroes (`Wanderer`, `Ronin`, `Shadow`, `Jujitsuka`, `ChainMaster`) has Main, Alt, and Random starting deck items plus a separate `HeroAbility` item for their `SpecialMove`.
+  - `starting_heroes` precollects the chosen starting tileset(s) and optional ability.
+- **Combat Tiles (42 items, `2001–2043`):** `t_katana` through `t_thorns`.
+- **Skills (36 items, `4101–4136`):** `s_backstabber` through `s_seiryuscale`.
+- **Progressive Day (`5001`, ×6):** Gates Ascension Days 2–7 when `progressive_days` is enabled.
+- **In-Game Shop Upgrades (16 items, `5301–5316`):** Skill, Consumable, and Service slots across Moonlit Port, Warring, Guarding, Dancer, and Combo shops when `randomize_shop_upgrades` is enabled.
+- **Fillers (`5100–5112`) & Traps (`5201–5205`):** Skull bundles, Coins, Consumables, and the 5 trap types.
 
 ### B. Locations & Progression Logic
-- **Locations:**
-  - Island & Daimyo clears (`q_first_island_cleared`, `q_daimyo_1_defeated`..`3`, `q_second_island_cleared`).
-  - Specific boss defeats (`BossRoom.BossDied`).
-  - Shogun clears per Day (`Day 1`..`Day 7`, optionally per-hero).
-  - Meta-shop purchases in `CampRoom` (e.g., `Shop Check 1..N`).
-  - Optional quest/stamp checks (`q_triple_combo`, `q_sniper`, `q_win_with_all_heroes`, etc.).
-- **Logic Rules:**
-  - Higher-Day checks require the corresponding `Progressive Day` count and a minimum threshold of unlocked tiles/skills/heroes so seeds do not expect Day 6–7 clears with an empty pool.
+- **Always Active:** Progression milestones (`1000–1400`, `6210–6212`), Bosses (`6213–6219`), Meta-Shop (`6000–6052`), Hero Tileset unlocks (`6200–6209`), Consumable pickups/uses (`6700–6715`), and Run Milestones (`6800–6803`).
+- **Option-Gated:** `include_achievements` (`1015–1207`), `randomize_shop_upgrades` (`6100–6115`), `region_sanity` (`6300–6397`), `wave_sanity` (`7000–7199`), `stamps_as_checks` (`6400–6449`), `hero_clears_sanity` (`6500–6539`), and `enemy_sanity` (`6600–6620`).
+- **Logic Rules:** Higher-Day entrances require `Progressive Day` counts and `logic_difficulty` tile/skill thresholds (`relaxed`, `normal`, `hard`, or `extreme`).
 
-### C. Key YAML Options
-- `starting_heroes` (dict): maps hero names (`Wanderer`, `Ronin`, `Shadow`, `Jujitsuka`, `ChainMaster`) to `{tileset: default | alternative | random, ability: true | false}` (or a tileset string). Default: `{Wanderer: {tileset: default, ability: true}}`.
-- `starting_tiles` (range `2`–`42`): number of starting tiles, including those in the starting tileset (default `8`).
-- `starting_skills` (range `1`–`36`): number of starting skills (default `17`).
-- `progressive_days` (toggle): `true` (default) / `false` (whether to make the Day item progressive).
-- `logic_difficulty` (choice): `relaxed`, `normal` (default), `hard`, or `extreme` (controls how many unlocked tiles and skills logic expects for harder Days and bosses; `extreme` enforces no tile/skill thresholds).
-- `death_link` (toggle): `true` / `false` (default `false`; hooks hero death in `GameOverScreen` / `CombatSceneManager`).
-- `include_achievements` (toggle): `true` / `false` (default `false`; whether to include in-game achievements as checks).
-- `goal_type` (choice): `beat_the_shogun` (default), `beat_corrupted_soul` (`Beat ???`), `red_stamps` (`HeroStampRank.regular`), or `black_stamps` (`HeroStampRank.ultimate`).
-- `goal_day` (range `1`–`6`): the day on which the goal is achieved (used for `beat_the_shogun`; Day 7 is covered by `beat_corrupted_soul`). Default: `1`.
-- `goal_heroes` (range `1`–`5`): the number of heroes on which the goal is achieved (used for `beat_the_shogun` and `beat_corrupted_soul`). Default: `1`.
-- `stamp_goal` (dict, used when `goal_type` is `red_stamps` or `black_stamps`): `{mode: single_hero | total, count: N}`, default `{mode: total, count: 5}`. `count` is validated pre-gen to be `1`–`5` for `single_hero` or `1`–`25` for `total`.
-- `stamps_as_checks` (toggle): `true` / `false` (default `false`; whether to treat stamps as checks in the game when a stamp goal isn't used).
-- `trap_release_cooldown` (range `1`–`10`): number of turns to wait before a trap release can occur again (default `3`).
-- `trap_percentage` (range `0`–`10`): percentage of total locations/items that will be traps in the item pool (default `3`).
-- `trap_weights` (dict): weights for each trap type (`Skip a Turn`, `Take 1 Damage`, `Get Cursed`; default `1` each).
-- `filler_release_cooldown` (range `1`–`10`): number of turns to wait before a filler release can occur again (default `1`).
-- `skull_multiplier` (range `1`–`10`): the skull multiplier for the game, which affects the number of skulls gained to progress faster in the meta shop (default `1`).
-- `randomize_shop_upgrades` (toggle): `true` (default) / `false` (whether to randomize shop upgrades in the game).
+### C. Key YAML Options (`shogun_showdown/options.py`)
+- `starting_heroes` (dict): maps hero names (`wanderer`, `ronin`, `shadow`, `jujitsuka`, `chainmaster`) to `{tileset: default | alternative | random, ability: true | false}` (or a tileset string). Default: `{wanderer: {tileset: default, ability: true}}`.
+- `starting_tiles` (range `0`–`42`, default `8`) & `starting_skills` (range `0`–`36`, default `17`).
+- `progressive_days` (toggle, default `true`).
+- `logic_difficulty` (`relaxed`, `normal`, `hard`, `extreme`; default `normal`).
+- `death_link` (toggle, default `false`).
+- `include_achievements` (toggle, default `false`).
+- `region_sanity` (`disabled`, `islands`, `islands_per_day`; default `disabled`).
+- `wave_sanity` (`disabled`, `waves`, `waves_per_day`; default `disabled`).
+- `goal_type` (`beat_the_shogun`, `beat_corrupted_soul`, `red_stamps`, `black_stamps`; default `beat_the_shogun`), `goal_day` (`1`–`6`, default `1`), `goal_heroes` (`1`–`5`, default `1`), and `stamp_goal` (`{mode: single_hero | total, count: N}`, default `{mode: total, count: 5}`).
+- `stamps_as_checks` (`disabled`, `red`, `red_and_black`; default `disabled`).
+- `hero_clears_sanity` (`disabled`, `per_hero`, `per_hero_per_day`; default `disabled`).
+- `enemy_sanity` (toggle, default `false`).
+- `randomize_shop_upgrades` (toggle, default `true`).
+- `skull_multiplier` (range `1`–`10`, default `1`).
+- `filler_release_cooldown` (range `1`–`10`, default `1`), `trap_release_cooldown` (range `1`–`10`, default `3`), `trap_percentage` (range `0`–`10`, default `3`), and `trap_weights` (dict across `Skip a Turn`, `Take 1 Damage`, `Get Cursed`, `Lose a Consumable`, `Spawn a Charger`).
