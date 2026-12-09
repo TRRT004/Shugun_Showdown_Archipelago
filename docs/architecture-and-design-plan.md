@@ -54,6 +54,7 @@ The integration consists of two components:
   - **Run-scoped fillers & traps (e.g., coins, heals, consumables, traps):** If received while in `CampRoom` or outside active runs, they are acknowledged in `ReceivedItems` immediately (to prevent duplication on reconnect) and stored in a persisted pending queue in Archipelago save data.
 - **Gradual Mid-Run Release:**
   - Queued items are **not** dumped all at once when a run starts. Instead, they trickle out during active combat on turn/wave/room milestones (never in camp, shops, or menus) with an **escalating release probability** the longer an item remains queued, and spacing/per-room caps to avoid unfair bursts.
+  - **Level Drop Delivery (Coins & Consumables):** Released coins and explicit consumable fillers (`PotionEnum`) spawn as pickups onto a valid empty tile in the current level (before room-clear transitions) so native pickup/slot-swapping rules apply cleanly.
   - **Run End & Visibility:** Define explicit run-end behavior (e.g., capping or clearing leftover traps on death to prevent death spirals, while optionally carrying positive run fillers) and show a lightweight HUD/toast indicator when a queued item triggers.
 
 ---

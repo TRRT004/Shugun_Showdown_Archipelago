@@ -242,6 +242,16 @@ class FillerItem(Enum):
     SKULL = FillerItemData("1 Skull", 5100, 5)
     SKULLS = FillerItemData("2 Skulls", 5101, 3)
     SKULL_BUNDLE = FillerItemData("10 Skulls", 5102, 1)
+    COINS = FillerItemData("5 Coins", 5103, 10)
+    BAG_OF_COINS = FillerItemData("10 Coins", 5104, 7)
+    EDAMAME = FillerItemData("1 Edamame", 5105, 1)
+    COOL_UP = FillerItemData("1 Cool Up", 5106, 3)
+    MASS_ICE = FillerItemData("1 Mass Ice", 5107, 2)
+    SHIELD = FillerItemData("1 Shield", 5108, 2)
+    MASS_CURSE = FillerItemData("1 Mass Curse", 5109, 2)
+    MASS_POISON = FillerItemData("1 Mass Poison", 5110, 3)
+    DICE = FillerItemData("1 D6", 5111, 1)
+    RAIN_OF_MIRRORS = FillerItemData("1 Rain of Mirrors", 5112, 2)
 
 
 ITEMS_BY_NAME: dict[str, ItemData] = {
