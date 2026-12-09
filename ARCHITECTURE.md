@@ -18,7 +18,7 @@ For detailed design notes, item/location lists, and YAML options, see [docs/arch
 +-------------------------------------------------------+
 |        ShogunShowdown.Archipelago (BepInEx 5)         |
 |  - ArchipelagoClient (MultiClient.Net + main-thread)  |
-|  - ConnectionUI (F8), ArchipelagoChatUI (F9), QueueHUD|
+|  - ConnectionUI (Title Menu), ArchipelagoChatUI (F9) |
 |  - Harmony Patches on Assembly-CSharp.dll             |
 +---------------------------^---------------------------+
                             | Runtime Hooks
@@ -91,8 +91,8 @@ Shugun_Showdown_Archipelago/
 - **Check, Goal & DeathLink Hooks (`Gameplay/CheckTracker`, `Patches/CombatCheckPatches`, `Gameplay/GoalAndDeathLinkManager`):**
   - Reports Progression milestones, Bosses, Hero Tileset milestones, Consumable pickups/uses, Run Milestones (with a `WarriorGambleUpgrade.CanUpgradeTile` guard for `< 2` unlocked tiles), and all option-gated sanity checks (`IncludeAchievements`, `RegionSanity`, `WaveSanity`, `StampsAsChecks`, `HeroClearsSanity`, `EnemySanity`).
   - Evaluates all 4 `GoalType` modes (`beat_the_shogun`, `beat_corrupted_soul`, `red_stamps`, `black_stamps`) and handles `DeathLink` send/receive without echo loops.
-- **UI & Notifications (`UI/ConnectionUI`, `UI/ArchipelagoChatUI`, `UI/NotificationBridge`):**
-  - `F8` IMGUI overlay for Host/Port, Slot Name, Password, and Connect/Disconnect.
+- **UI & Notifications (`Patches/TitleScreenMenuPatches`, `UI/ConnectionUI`, `UI/ArchipelagoChatUI`, `UI/NotificationBridge`):**
+  - Native **Archipelago** option injected into the Title Screen starting menu (cloned from Settings) opening the centered `ConnectionUI` panel for Host/Port, Slot Name, Password, and Connect/Disconnect.
   - `F9` graphic Archipelago chat & activity feed (auto-fading when collapsed, scrollable with rich-text item/player/location colors and chat/`!hint` input when expanded).
   - In-game toast forwarding via `EventsManager.Instance.PushNotification`.
 

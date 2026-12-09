@@ -63,6 +63,7 @@ public class Plugin : BaseUnityPlugin
 
     private void HandleConnected(SlotData slotData, string seed, string slot)
     {
+        ConnectionUI.CloseWithoutRestoringMenu();
         ApState = ApSaveData.LoadOrCreate(seed, slot);
         SaveIsolationPatches.ActivateApProfile(seed, slot);
         DeferredDelivery.ResetCounters(slotData);
@@ -110,9 +111,9 @@ public class Plugin : BaseUnityPlugin
             );
         }
 
-        if (Input.GetKeyDown(PluginConfig.ToggleConnectionUiKey.Value))
+        if (ConnectionUI.Visible && Input.GetKeyDown(KeyCode.Escape))
         {
-            ConnectionUI.Toggle();
+            ConnectionUI.CloseToTitleMenu();
         }
 
         if (Input.GetKeyDown(PluginConfig.ToggleChatUiKey.Value))

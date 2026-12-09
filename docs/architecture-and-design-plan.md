@@ -52,7 +52,7 @@ The integration consists of two components:
 - **Goals & DeathLink:** Evaluates all 4 `GoalType` modes (`beat_the_shogun`, `beat_corrupted_soul`, `red_stamps`, `black_stamps`) and wires `DeathLinkService` without echo loops.
 
 ### F. UI & Notifications (`ConnectionUI`, `ArchipelagoChatUI`, `DeliveryQueueHUD`, `NotificationBridge`)
-- **`ConnectionUI` (`F8`):** IMGUI overlay for Host/Port, Slot Name, Password, Connect/Disconnect, and connection status.
+- **`ConnectionUI` & `TitleScreenMenuPatches`:** Clones the Title Screen Settings (`OpenOptionsMenuItem`) button into a native **Archipelago** starting menu option that opens a centered connection panel for Host/Port, Slot Name, Password, Connect/Disconnect, and Back.
 - **`ArchipelagoChatUI` (`F9`):** Graphic activity & chat feed (auto-fading when collapsed, scrollable with rich-text player/item/location colors and chat/`!hint` input when expanded).
 - **`DeliveryQueueHUD`:** Explicit graphic HUD panel visible during combat (and optionally in Camp) showing the next queued trap, next queued reward, and exact turns remaining until each triggers.
 - **`NotificationBridge`:** Forwards key AP item/goal notifications to `EventsManager.Instance.PushNotification`.

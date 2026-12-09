@@ -10,7 +10,7 @@ An [Archipelago](https://archipelago.gg/) multiworld randomizer integration for 
   - Isolate per-seed/per-slot AP saves (`AP_<seed>_<slot>_SaveData.dat`, `_RunSaveData.dat`, and `_ApState.json`) while keeping vanilla saves and `Options.dat` untouched.
   - Gate tiles, skills, hero starting decks (Main/Alt/Random), hero `SpecialMove` abilities, Ascension Days (`Progressive Day`), and in-game shop slots behind multiworld items.
   - Scout Meta-Shop and In-Game Shop Upgrade checks with colored item names, recipient info, and custom PNG sprite support (falling back to the embedded Archipelago logo).
-  - Provide an `F8` connection overlay, an `F9` graphic Archipelago chat/activity feed (with `!hint` / chat input), and an explicit **AP Delivery Queue HUD** showing upcoming traps and rewards with exact turn countdowns.
+  - Provide a native **Archipelago** option in the Title Screen starting menu (cloned from Settings), an `F9` graphic Archipelago chat/activity feed (with `!hint` / chat input), and an explicit **AP Delivery Queue HUD** showing upcoming traps and rewards with exact turn countdowns.
   - Deliver run-scoped fillers and traps via a turn-cooldown queue during active combat, report all progression/sanity checks, evaluate all 4 goal types, and support DeathLink.
 - **APWorld (`shogun_showdown`):** Python Archipelago world defining hero starting tileset & ability unlocks, 42 combat tiles, 36 skills, progressive Day progression, in-game shop slot upgrades, weighted fillers & 5 trap types, optional sanity pools (`region_sanity`, `wave_sanity`, `stamps_as_checks`, `hero_clears_sanity`, `enemy_sanity`, `include_achievements`), logic difficulty presets, and configurable goals.
 
@@ -22,7 +22,7 @@ An [Archipelago](https://archipelago.gg/) multiworld randomizer integration for 
    dotnet build ShogunShowdown.Archipelago\ShogunShowdown.Archipelago.csproj -c Debug
    ```
 3. Launch *Shogun Showdown*:
-   - Press **`F8`** to open the Archipelago Connection overlay and connect to your server (switches cleanly to the AP save profile).
+   - Select **Archipelago** from the starting menu to connect to your server (switches cleanly to the AP save profile).
    - Press **`F9`** to expand/collapse the graphic Archipelago chat & activity feed.
    - *(Optional)* Drop custom `.png` icons into `BepInEx/plugins/ShogunShowdown.Archipelago/sprites/` (`<game>/<item>.png`, `<item>.png`, `<classification>.png`, or `<game>/default.png`) to override the default Archipelago shop icon.
 

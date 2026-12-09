@@ -11,7 +11,6 @@ public sealed class PluginConfig
     public ConfigEntry<string> Password { get; }
     public ConfigEntry<bool> AutoConnect { get; }
 
-    public ConfigEntry<KeyCode> ToggleConnectionUiKey { get; }
     public ConfigEntry<KeyCode> ToggleChatUiKey { get; }
 
     public ConfigEntry<bool> AllowSteamAchievements { get; }
@@ -27,7 +26,6 @@ public sealed class PluginConfig
         Password = config.Bind("Connection", "Password", "", "Optional Archipelago room password.");
         AutoConnect = config.Bind("Connection", "AutoConnect", false, "Automatically connect on startup using saved connection details.");
 
-        ToggleConnectionUiKey = config.Bind("UI", "ToggleConnectionUiKey", KeyCode.F8, "Key to toggle the Archipelago connection overlay.");
         ToggleChatUiKey = config.Bind("UI", "ToggleChatUiKey", KeyCode.F9, "Key to toggle the Archipelago chat & activity feed.");
 
         AllowSteamAchievements = config.Bind("General", "AllowSteamAchievements", false, "Allow Steam achievements to unlock while connected to Archipelago.");
