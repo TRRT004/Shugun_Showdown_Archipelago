@@ -336,12 +336,14 @@ class TrapWeights(OptionDict):
 
     display_name = "Trap Weights"
 
-    valid_keys = frozenset(["Skip a Turn", "Take 1 Damage", "Get Cursed"])
+    valid_keys = frozenset(["Skip a Turn", "Take 1 Damage", "Get Cursed", "Lose a Consumable", "Spawn a Charger"])
 
     default: ClassVar[dict[str, int]] = {
         "Skip a Turn": 1,
         "Take 1 Damage": 1,
         "Get Cursed": 1,
+        "Lose a Consumable": 1,
+        "Spawn a Charger": 1,
     }
 
     @classmethod
