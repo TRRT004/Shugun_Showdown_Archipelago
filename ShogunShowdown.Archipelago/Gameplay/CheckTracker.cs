@@ -215,6 +215,13 @@ public sealed class CheckTracker
     {
         if (!SaveIsolationPatches.IsApProfileActive || pickup == null) return;
 
+        // Pickup.PickUp() invokes PickupPickedUp before checking CanPickUp, so ForcePickUp()
+        // at room end fires this event even when inventory is full (converting it to 1 coin).
+        if (pickup is PotionPickup && PotionsManager.Instance != null && !PotionsManager.Instance.CanPickUpPotion)
+        {
+            return;
+        }
+
         if (ApIds.PickupEnumToLocationId.TryGetValue(pickup.PickupEnum, out long locId))
         {
             _client.SendLocationChecks(locId);

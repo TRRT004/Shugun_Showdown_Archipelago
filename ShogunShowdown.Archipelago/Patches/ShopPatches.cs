@@ -330,6 +330,23 @@ public static class ShopPatches
     }
 
     [HarmonyPrefix]
+    [HarmonyPatch(typeof(Shop), "InstantiateShopUpgradeItem")]
+    private static bool InstantiateShopUpgradeItemPrefix(Shop __instance)
+    {
+        if (!SaveIsolationPatches.IsApProfileActive || !Plugin.Instance.Client.ActiveSlotData.RandomizeShopUpgrades)
+        {
+            return true;
+        }
+
+        // In AP, purchase state (GetPossibleShopUpgrades) and unlock state (IsFullyUpgraded) are
+        // decoupled: if all upgrade checks for this shop are bought before its slot items are
+        // received, IsFullyUpgraded is false while GetPossibleShopUpgrades is empty, which would
+        // throw ArgumentOutOfRangeException in MyRandom.NextRandomUniform.
+        var possible = Traverse.Create(__instance).Method("GetPossibleShopUpgrades").GetValue<List<ShopItemData>>();
+        return possible != null && possible.Count > 0;
+    }
+
+    [HarmonyPrefix]
     [HarmonyPatch(typeof(Shop), "UpgradeShopSequence")]
     private static bool UpgradeShopSequencePrefix(Shop __instance, ShopItemUI upgradeShopItemUI, ref IEnumerator __result)
     {
