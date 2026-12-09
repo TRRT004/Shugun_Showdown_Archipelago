@@ -40,6 +40,14 @@ An [Archipelago](https://archipelago.gg/) multiworld randomizer integration for 
 - **.NET SDK** (to build `ShogunShowdown.Archipelago` targeting `netstandard2.1`)
 - **Archipelago** (for generating/hosting multiworld seeds with `shogun_showdown`)
 
+## Credits & Third-Party Licenses
+
+- **Shogun Showdown** by [Roboatino](https://roboatino.com/) / [Goblinz Publishing](https://goblinzstudio.com/) — requires a legitimate copy of the game; no copyrighted game assemblies or assets are included in this repository or its releases.
+- **Archipelago** ([archipelago.gg](https://archipelago.gg/), MIT License) — multiworld randomizer framework and Archipelago logo asset.
+- **Archipelago.MultiClient.Net** (MIT License) — .NET Archipelago client library bundled with the plugin release.
+- **BepInEx 5** (LGPL-2.1 License) & **Harmony** (MIT License) — Unity/Mono modding framework and runtime patching library.
+- **Transparency:** Parts of this codebase and documentation were written with AI coding assistance and are reviewed, tested, and maintained by the repository owner.
+
 ## License
 
 This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
