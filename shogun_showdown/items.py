@@ -32,7 +32,7 @@ class UnlockData(ItemData):
 
 
 @dataclass(frozen=True)
-class FillerItemData(ItemData):
+class WeightedItemData(ItemData):
     """Metadata for a repeatable filler item."""
 
     weight: int = 1
@@ -239,19 +239,27 @@ class ShopUpgrade(Enum):
 class FillerItem(Enum):
     """All filler items."""
 
-    SKULL = FillerItemData("1 Skull", 5100, 5)
-    SKULLS = FillerItemData("2 Skulls", 5101, 3)
-    SKULL_BUNDLE = FillerItemData("10 Skulls", 5102, 1)
-    COINS = FillerItemData("5 Coins", 5103, 10)
-    BAG_OF_COINS = FillerItemData("10 Coins", 5104, 7)
-    EDAMAME = FillerItemData("1 Edamame", 5105, 1)
-    COOL_UP = FillerItemData("1 Cool Up", 5106, 3)
-    MASS_ICE = FillerItemData("1 Mass Ice", 5107, 2)
-    SHIELD = FillerItemData("1 Shield", 5108, 2)
-    MASS_CURSE = FillerItemData("1 Mass Curse", 5109, 2)
-    MASS_POISON = FillerItemData("1 Mass Poison", 5110, 3)
-    DICE = FillerItemData("1 D6", 5111, 1)
-    RAIN_OF_MIRRORS = FillerItemData("1 Rain of Mirrors", 5112, 2)
+    SKULL = WeightedItemData("1 Skull", 5100, 5)
+    SKULLS = WeightedItemData("2 Skulls", 5101, 3)
+    SKULL_BUNDLE = WeightedItemData("10 Skulls", 5102, 1)
+    COINS = WeightedItemData("5 Coins", 5103, 10)
+    BAG_OF_COINS = WeightedItemData("10 Coins", 5104, 7)
+    EDAMAME = WeightedItemData("1 Edamame", 5105, 1)
+    COOL_UP = WeightedItemData("1 Cool Up", 5106, 3)
+    MASS_ICE = WeightedItemData("1 Mass Ice", 5107, 2)
+    SHIELD = WeightedItemData("1 Shield", 5108, 2)
+    MASS_CURSE = WeightedItemData("1 Mass Curse", 5109, 2)
+    MASS_POISON = WeightedItemData("1 Mass Poison", 5110, 3)
+    DICE = WeightedItemData("1 D6", 5111, 1)
+    RAIN_OF_MIRRORS = WeightedItemData("1 Rain of Mirrors", 5112, 2)
+
+
+class TrapItem(Enum):
+    """All trap items."""
+
+    SKIP_TURN_TRAP = WeightedItemData("Skip a Turn", 5201)
+    DAMAGE_TRAP = WeightedItemData("Take 1 Damage", 5202)
+    CURSE_TRAP = WeightedItemData("Get Cursed", 5203)
 
 
 ITEMS_BY_NAME: dict[str, ItemData] = {
@@ -263,10 +271,13 @@ ITEMS_BY_NAME: dict[str, ItemData] = {
     **{item.value.name: item.value for item in ShopUpgrade},
     **{item.value.name: item.value for item in Skill},
     **{item.value.name: item.value for item in FillerItem},
+    **{item.value.name: item.value for item in TrapItem},
     PROGRESSIVE_DAY.name: PROGRESSIVE_DAY,
 }
 
 ITEM_NAME_TO_ID: dict[str, int] = {name: data.id for name, data in ITEMS_BY_NAME.items()}
+
+HERO_BY_KEY: dict[str, Hero] = {hero.value.unlock.name.lower(): hero for hero in Hero}
 
 HERO_SET_TILES = {
     tile.value.name
@@ -275,6 +286,8 @@ HERO_SET_TILES = {
     + (hero.value.kit.alt_tileset.tiles or ())
     + (hero.value.kit.random_tileset.tiles or ())
 }
+FILLER_ITEM_DATA: frozenset[ItemData] = frozenset(item.value for item in FillerItem)
+TRAP_ITEM_DATA: frozenset[ItemData] = frozenset(item.value for item in TrapItem)
 
 
 def get_random_filler_item_name(world: ShogunShowdownWorld) -> str:
@@ -284,32 +297,115 @@ def get_random_filler_item_name(world: ShogunShowdownWorld) -> str:
     return world.random.choices(items, weights=weights)[0].value.name
 
 
+def _collect_starting_items(world: ShogunShowdownWorld) -> set[str]:
+    """Select and precollect starting hero kits, tiles, and skills."""
+    precollected: list[str] = []
+    precollected_set: set[str] = set()
+
+    def add_precollected(name: str) -> None:
+        if name not in precollected_set:
+            precollected_set.add(name)
+            precollected.append(name)
+
+    for hero_key, config in world.options.starting_heroes.value.items():
+        hero = HERO_BY_KEY[hero_key.lower()]
+        if isinstance(config, str):
+            tileset_choice = config.lower()
+            ability_unlocked = False
+        else:
+            tileset_choice = str(config.get("tileset", "default")).lower()
+            ability_unlocked = bool(config.get("ability", False))
+
+        kit = hero.value.kit
+        tileset_data = {
+            "default": kit.main_tileset,
+            "alternative": kit.alt_tileset,
+            "random": kit.random_tileset,
+        }[tileset_choice]
+        add_precollected(tileset_data.name)
+        if tileset_data.tiles:
+            for tile in tileset_data.tiles:
+                add_precollected(tile.value.name)
+
+        if ability_unlocked:
+            add_precollected(kit.ability.value.name)
+
+    remaining_tiles = [tile.value.name for tile in Tile if tile.value.name not in precollected_set]
+    extra_tile_count = min(
+        len(remaining_tiles),
+        max(0, world.options.starting_tiles.value - len(precollected_set & {t.value.name for t in Tile})),
+    )
+    for tile_name in world.random.sample(remaining_tiles, extra_tile_count):
+        add_precollected(tile_name)
+
+    all_skills = [skill.value.name for skill in Skill]
+    skill_count = min(len(all_skills), world.options.starting_skills.value)
+    for skill_name in world.random.sample(all_skills, skill_count):
+        add_precollected(skill_name)
+
+    for name in precollected:
+        world.multiworld.push_precollected(world.create_item(name))
+
+    return precollected_set
+
+
 def create_all_items(world: ShogunShowdownWorld) -> None:
     """Create all items in the world."""
+    precollected = _collect_starting_items(world)
     itempool: list[Item] = []
 
-    # todo! Remove starting hero tiles and tileset from the item pool
-    itempool.extend(world.create_item(tile.value.name) for tile in Tile for _ in range(tile.value.count))
     itempool.extend(
-        world.create_item(shop_upgrade.value.name)
-        for shop_upgrade in ShopUpgrade
-        for _ in range(shop_upgrade.value.count)
+        world.create_item(tile.value.name)
+        for tile in Tile
+        if tile.value.name not in precollected
+        for _ in range(tile.value.count)
     )
-    itempool.extend(world.create_item(skill.value.name) for skill in Skill for _ in range(skill.value.count))
-    itempool.extend(world.create_item(PROGRESSIVE_DAY.name) for _ in range(PROGRESSIVE_DAY.count))
+    if world.options.randomize_shop_upgrades.value > 0:
+        itempool.extend(
+            world.create_item(shop_upgrade.value.name)
+            for shop_upgrade in ShopUpgrade
+            for _ in range(shop_upgrade.value.count)
+        )
+    itempool.extend(
+        world.create_item(skill.value.name)
+        for skill in Skill
+        if skill.value.name not in precollected
+        for _ in range(skill.value.count)
+    )
+    if world.options.progressive_days.value > 0:
+        itempool.extend(world.create_item(PROGRESSIVE_DAY.name) for _ in range(PROGRESSIVE_DAY.count))
 
-    for hero in Hero:
-        itempool.append(world.create_item(hero.value.kit.ability.value.name))
-        itempool.append(world.create_item(hero.value.kit.main_tileset.name))
-        itempool.append(world.create_item(hero.value.kit.alt_tileset.name))
-        itempool.append(world.create_item(hero.value.kit.random_tileset.name))
+    itempool.extend(
+        world.create_item(name)
+        for hero in Hero
+        for name in (
+            hero.value.kit.ability.value.name,
+            hero.value.kit.main_tileset.name,
+            hero.value.kit.alt_tileset.name,
+            hero.value.kit.random_tileset.name,
+        )
+        if name not in precollected
+    )
 
-    # Add all items to the world item pool
     unfilled_locations = len(world.multiworld.get_unfilled_locations(world.player))
     if len(itempool) > unfilled_locations:
         raise ValueError(
             f"Too many items ({len(itempool)}) for available locations ({unfilled_locations}) in player {world.player}."
         )
+
+    if world.options.trap_percentage.value > 0:
+        max_traps = unfilled_locations - len(itempool)
+        trap_count = min(
+            int(unfilled_locations * world.options.trap_percentage.value / 100),
+            max_traps,
+        )
+        trap_items = [trap.value.name for trap in TrapItem]
+        weights_by_key = {k.lower(): v for k, v in world.options.trap_weights.value.items()}
+        trap_weights = [weights_by_key.get(trap.lower(), 1) for trap in trap_items]
+        itempool.extend(
+            world.create_item(world.random.choices(trap_items, weights=trap_weights)[0]) for _ in range(trap_count)
+        )
+
     world.multiworld.itempool += itempool
 
     # Add filler items to the item pool based on the world settings
@@ -320,8 +416,10 @@ def create_all_items(world: ShogunShowdownWorld) -> None:
 def _default_classification(item_data: ItemData) -> ItemClassification:
     if isinstance(item_data, TilesetData):
         return ItemClassification.progression
-    if isinstance(item_data, FillerItemData):
+    if item_data in FILLER_ITEM_DATA:
         return ItemClassification.filler
+    if item_data in TRAP_ITEM_DATA:
+        return ItemClassification.trap
     return ItemClassification.useful
 
 

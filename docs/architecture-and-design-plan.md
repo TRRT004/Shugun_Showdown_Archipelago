@@ -35,13 +35,13 @@ The integration consists of two components:
 - Redirects them to per-seed/per-slot filenames (e.g., `AP_<seed>_<slot>_SaveData.dat` and `AP_<seed>_<slot>_RunSaveData.dat`), leaving vanilla saves and `Options.dat` untouched.
 
 ### C. `UnlocksPatch` (Gating & Granting `UnlocksID.UnlockID`)
-- **Outgoing (Checks):** Harmony prefix on `UnlocksManager.Unlock(UnlockID id)` (and `Quest.QuestCompleted` / `UnlockTileShopItem.Buy` / `UnlockSkillShopItem.Buy` / `UnlockConsumableShopItem.Buy`):
+- **Outgoing (Checks):** Harmony prefix on `UnlocksManager.Unlock(UnlockID id)` (and `Quest.QuestCompleted` / `UnlockTileShopItem.Buy` / `UnlockSkillShopItem.Buy`):
   - When triggered by normal gameplay, cancels the vanilla unlock and sends the corresponding Archipelago location check instead.
 - **Incoming (Items):** Uses an internal bypass flag when `ArchipelagoClient` receives an item from the server, calling `UnlocksManager.Unlock(id)` directly so the game's native `UnlocksSaveData` updates and persists cleanly.
 
 ### D. `CheckHooks` (Bosses, Islands, Days & Quests)
 - **Bosses & Islands:** Hook `BossRoom.BossDied` (inspecting `Boss.EnemyEnum` and `Globals.Day`), `EventsManager.Instance.IslandCleared`, and Shogun defeat milestones (`q_shogun_defeated`, `q_shogun_day_2_defeated` .. `q_shogun_day_7_defeated`).
-- **Meta-Shop (`CampRoom`):** Repurpose `UnlockTileShopItem` / `UnlockSkillShopItem` / `UnlockConsumableShopItem` slots as Archipelago shop checks bought with Skulls (`Globals.KillCount`).
+- **Meta-Shop (`CampRoom`):** Repurpose `UnlockTileShopItem` / `UnlockSkillShopItem` slots as Archipelago shop checks bought with Skulls (`Globals.KillCount`).
 - **Quests / Achievements (`Quest.QuestCompleted`):** In Shogun Showdown, Steam achievements map 1:1 to `Quest` objects (`Quest.SetSteamAchievementIfNotAlreadyObtained()` uses `unlockID.ToString()`). Hooking `Quest.QuestCompleted()` covers both in-game quests and Steam achievements (and `Quest.SetSteamAchievementIfNotAlreadyObtained()` can optionally be suppressed during AP runs if desired).
 
 ### E. `ConnectionUI` & Notifications
@@ -53,7 +53,7 @@ The integration consists of two components:
   - **Meta-fillers (Skulls):** Applied immediately on receipt (including in `CampRoom`), since Skulls are spent in the camp meta-shop.
   - **Run-scoped fillers & traps (e.g., coins, heals, consumables, traps):** If received while in `CampRoom` or outside active runs, they are acknowledged in `ReceivedItems` immediately (to prevent duplication on reconnect) and stored in a persisted pending queue in Archipelago save data.
 - **Gradual Mid-Run Release:**
-  - Queued items are **not** dumped all at once when a run starts. Instead, they trickle out during active combat on turn/wave/room milestones (never in camp, shops, or menus) with an **escalating release probability** the longer an item remains queued, and spacing/per-room caps to avoid unfair bursts.
+  - Queued items are **not** dumped all at once when a run starts. Instead, they are released during active combat after a **static number of turns** between triggers (never in camp, shops, or menus) to avoid unfair bursts.
   - **Level Drop Delivery (Coins & Consumables):** Released coins and explicit consumable fillers (`PotionEnum`) spawn as pickups onto a valid empty tile in the current level (before room-clear transitions) so native pickup/slot-swapping rules apply cleanly.
   - **Run End & Visibility:** Define explicit run-end behavior (e.g., capping or clearing leftover traps on death to prevent death spirals, while optionally carrying positive run fillers) and show a lightweight HUD/toast indicator when a queued item triggers.
 
@@ -85,10 +85,18 @@ The integration consists of two components:
   - Higher-Day checks require the corresponding `Progressive Day` count and a minimum threshold of unlocked tiles/skills/heroes so seeds do not expect Day 6–7 clears with an empty pool.
 
 ### C. Key YAML Options
-- `starting_hero`: `wanderer` (default), `ronin`, `shadow`, `jujitsuka`, `chainmaster`, or `random`.
-- `goal`: `shogun_day_1`, `shogun_day_3`, `shogun_day_7`, `all_heroes_shogun`, `red_stamps`, or `black_stamps`.
-- `stamps_required`: integer `N` (only used when `goal` is `red_stamps` (`HeroStampRank.regular`) or `black_stamps` (`HeroStampRank.ultimate`)).
-- `progressive_days`: `true` / `false`.
-- `meta_shop_checks`: count of skull-shop checks (e.g., `0`–`40`).
-- `include_quest_checks`: `true` / `false` (recommended `false` by default to avoid RNG-heavy feats).
-- `death_link`: `true` / `false` (hooks hero death in `GameOverScreen` / `CombatSceneManager`).
+- `starting_heroes` (dict): maps hero names (`Wanderer`, `Ronin`, `Shadow`, `Jujitsuka`, `ChainMaster`) to `{tileset: default | alternative | random, ability: true | false}` (or a tileset string). Default: `{Wanderer: {tileset: default, ability: true}}`.
+- `starting_tiles` (range `2`–`42`): number of starting tiles, including those in the starting tileset (default `8`).
+- `starting_skills` (range `1`–`36`): number of starting skills (default `17`).
+- `progressive_days` (toggle): `true` (default) / `false` (whether to make the Day item progressive).
+- `death_link` (toggle): `true` / `false` (default `false`; hooks hero death in `GameOverScreen` / `CombatSceneManager`).
+- `include_achievements` (toggle): `true` / `false` (default `false`; whether to include in-game achievements as checks).
+- `goal_type` (choice): `beat_the_shogun` (default), `beat_corrupted_soul` (`Beat ???`), `red_stamps` (`HeroStampRank.regular`), or `black_stamps` (`HeroStampRank.ultimate`).
+- `goal_day` (range `1`–`6`): the day on which the goal is achieved (used for `beat_the_shogun`; Day 7 is covered by `beat_corrupted_soul`). Default: `1`.
+- `goal_heroes` (range `1`–`5`): the number of heroes on which the goal is achieved (used for `beat_the_shogun` and `beat_corrupted_soul`). Default: `1`.
+- `stamp_goal` (dict, used when `goal_type` is `red_stamps` or `black_stamps`): `{mode: single_hero | total, count: N}`, default `{mode: total, count: 5}`. `count` is validated pre-gen to be `1`–`5` for `single_hero` or `1`–`25` for `total`.
+- `stamps_as_checks` (toggle): `true` / `false` (default `false`; whether to treat stamps as checks in the game when a stamp goal isn't used).
+- `trap_release_cooldown` (range `1`–`10`): number of turns to wait before a trap release can occur again (default `3`).
+- `filler_release_cooldown` (range `1`–`10`): number of turns to wait before a filler release can occur again (default `1`).
+- `skull_multiplier` (range `1`–`10`): the skull multiplier for the game, which affects the number of skulls gained to progress faster in the meta shop (default `1`).
+- `randomize_shop_upgrades` (toggle): `true` (default) / `false` (whether to randomize shop upgrades in the game).
