@@ -20,6 +20,8 @@ public sealed class ArchipelagoChatUI
     private readonly List<(string RichText, float Timestamp)> _messages = new();
 
     private bool _expanded;
+    private bool _windowPositionInitialized;
+    private Rect _windowRect = new(16f, 0f, 460f, 280f);
     private string _chatInput = string.Empty;
     private Vector2 _scrollPos;
     private GUIStyle? _richLabelStyle;
@@ -85,39 +87,15 @@ public sealed class ArchipelagoChatUI
 
         if (_expanded)
         {
-            float height = 280f;
-            float y = Screen.height - height - 16f;
-            GUILayout.BeginArea(new Rect(x, y, width, height), "Archipelago Chat & Activity (F9)", GUI.skin.window);
-
-            _scrollPos = GUILayout.BeginScrollView(_scrollPos, GUILayout.ExpandHeight(true));
-            foreach (var (richText, _) in _messages)
+            if (!_windowPositionInitialized)
             {
-                GUILayout.Label(richText, _richLabelStyle);
+                _windowRect.y = Screen.height - _windowRect.height - 16f;
+                _windowPositionInitialized = true;
             }
-            GUILayout.EndScrollView();
 
-            GUILayout.BeginHorizontal();
-            GUI.SetNextControlName("APChatInput");
-            _chatInput = GUILayout.TextField(_chatInput, GUILayout.ExpandWidth(true));
-            bool submitEnter = Event.current.type == EventType.KeyDown
-                && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter)
-                && GUI.GetNameOfFocusedControl() == "APChatInput";
-
-            if (GUILayout.Button("Send", GUILayout.Width(60)) || submitEnter)
-            {
-                if (!string.IsNullOrWhiteSpace(_chatInput))
-                {
-                    _client.SendChatMessage(_chatInput);
-                    _chatInput = string.Empty;
-                }
-                if (submitEnter)
-                {
-                    Event.current.Use();
-                }
-            }
-            GUILayout.EndHorizontal();
-
-            GUILayout.EndArea();
+            _windowRect = GUI.Window(840102, _windowRect, DrawExpandedWindow, "Archipelago Chat & Activity (F9)");
+            _windowRect.x = Mathf.Clamp(_windowRect.x, 0f, Mathf.Max(0f, Screen.width - _windowRect.width));
+            _windowRect.y = Mathf.Clamp(_windowRect.y, 0f, Mathf.Max(0f, Screen.height - _windowRect.height));
             return;
         }
 
@@ -146,6 +124,39 @@ public sealed class ArchipelagoChatUI
             GUILayout.Label(line, _richLabelStyle);
         }
         GUILayout.EndArea();
+    }
+
+    private void DrawExpandedWindow(int windowId)
+    {
+        _scrollPos = GUILayout.BeginScrollView(_scrollPos, GUILayout.ExpandHeight(true));
+        foreach (var (richText, _) in _messages)
+        {
+            GUILayout.Label(richText, _richLabelStyle);
+        }
+        GUILayout.EndScrollView();
+
+        GUILayout.BeginHorizontal();
+        GUI.SetNextControlName("APChatInput");
+        _chatInput = GUILayout.TextField(_chatInput, GUILayout.ExpandWidth(true));
+        bool submitEnter = Event.current.type == EventType.KeyDown
+            && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter)
+            && GUI.GetNameOfFocusedControl() == "APChatInput";
+
+        if (GUILayout.Button("Send", GUILayout.Width(60)) || submitEnter)
+        {
+            if (!string.IsNullOrWhiteSpace(_chatInput))
+            {
+                _client.SendChatMessage(_chatInput);
+                _chatInput = string.Empty;
+            }
+            if (submitEnter)
+            {
+                Event.current.Use();
+            }
+        }
+        GUILayout.EndHorizontal();
+
+        GUI.DragWindow(new Rect(0f, 0f, _windowRect.width, 24f));
     }
 
     private static string FormatMessage(LogMessage message)
