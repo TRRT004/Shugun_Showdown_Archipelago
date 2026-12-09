@@ -242,6 +242,31 @@ public sealed class ArchipelagoClient
         DisconnectInternal(notifyUser: true);
     }
 
+    public void Shutdown()
+    {
+        _userRequestedDisconnect = true;
+        _reconnectPending = false;
+        _reconnectAttempt = 0;
+        IsConnecting = false;
+        IsConnected = false;
+        var oldSession = _session;
+        _session = null;
+        _deathLinkService = null;
+        StatusText = "Disconnected";
+
+        if (oldSession != null)
+        {
+            try
+            {
+                Task.Run(() => oldSession.Socket.DisconnectAsync()).Wait(500);
+            }
+            catch
+            {
+                // Ignore disconnect errors during shutdown.
+            }
+        }
+    }
+
     private void DisconnectInternal(bool notifyUser)
     {
         bool wasConnected = IsConnected || SaveIsolationPatches.IsApProfileActive;

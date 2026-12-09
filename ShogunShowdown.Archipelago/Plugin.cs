@@ -1,4 +1,5 @@
-﻿using BepInEx;
+﻿using System;
+using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 using ShogunShowdown.Archipelago.Config;
@@ -25,6 +26,11 @@ public class Plugin : BaseUnityPlugin
         {
             Instance?.RenderGUI();
         }
+
+        private void OnApplicationQuit()
+        {
+            Instance?.HandleApplicationQuit();
+        }
     }
 
     internal static new ManualLogSource Logger = null!;
@@ -47,6 +53,7 @@ public class Plugin : BaseUnityPlugin
     private Harmony? _harmony;
     private ApRuntimeHost? _runtimeHost;
     private bool _autoConnectAttempted;
+    private bool _isShuttingDown;
 
     private void Awake()
     {
@@ -75,6 +82,7 @@ public class Plugin : BaseUnityPlugin
 
         EnsureRuntimeHost();
         SceneManager.sceneLoaded += OnSceneLoaded;
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => HandleApplicationQuit();
 
         Logger.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} v{MyPluginInfo.PLUGIN_VERSION} is loaded!");
     }
@@ -97,6 +105,22 @@ public class Plugin : BaseUnityPlugin
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         EnsureRuntimeHost();
+    }
+
+    internal void HandleApplicationQuit()
+    {
+        if (_isShuttingDown)
+        {
+            return;
+        }
+        _isShuttingDown = true;
+
+        if (SaveIsolationPatches.IsApProfileActive)
+        {
+            ApState.Save();
+        }
+
+        Client.Shutdown();
     }
 
     private void HandleConnected(SlotData slotData, string seed, string slot)

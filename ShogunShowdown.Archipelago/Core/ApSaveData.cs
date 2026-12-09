@@ -65,7 +65,17 @@ public sealed class ApSaveData
             {
                 Directory.CreateDirectory(dir);
             }
-            File.WriteAllText(FilePath, JsonConvert.SerializeObject(this, Formatting.Indented));
+            string json = JsonConvert.SerializeObject(this, Formatting.Indented);
+            string tempPath = FilePath + ".tmp";
+            File.WriteAllText(tempPath, json);
+            if (File.Exists(FilePath))
+            {
+                File.Replace(tempPath, FilePath, null);
+            }
+            else
+            {
+                File.Move(tempPath, FilePath);
+            }
         }
         catch (Exception ex)
         {
