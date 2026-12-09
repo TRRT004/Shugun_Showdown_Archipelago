@@ -75,7 +75,7 @@
   </Target>
 
   <Target Name="DeployToBepInEx" AfterTargets="CopyArchipelagoDll"
-          Condition="'$(ShogunShowdownDir)' != '' and Exists('$(ShogunShowdownDir)\BepInEx\plugins')">
+          Condition="'$(SkipDeploy)' != 'true' and '$(ShogunShowdownDir)' != '' and Exists('$(ShogunShowdownDir)\BepInEx\plugins')">
     <PropertyGroup>
       <PluginDeployDir>$(ShogunShowdownDir)\BepInEx\plugins\ShogunShowdown.Archipelago</PluginDeployDir>
     </PropertyGroup>
