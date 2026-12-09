@@ -20,14 +20,8 @@ class ItemData:
 
     name: str
     id: int
+    count: int = field(default=1, kw_only=True)
     classification: ItemClassification | None = field(default=None, kw_only=True)
-
-
-@dataclass(frozen=True)
-class ProgressiveItemData(ItemData):
-    """Metadata for a progressive Archipelago item with multiple copies."""
-
-    count: int
 
 
 @dataclass(frozen=True)
@@ -217,9 +211,29 @@ class Skill(Enum):
     SEIRYU_SCALE = UnlockData("Seiryu Scale", 4136, "s_seiryuscale")
 
 
-PROGRESSIVE_DAY = ProgressiveItemData(
-    "Progressive Day", 5001, 6, classification=ItemClassification.progression_deprioritized
+PROGRESSIVE_DAY = ItemData(
+    "Progressive Day", 5001, count=6, classification=ItemClassification.progression_deprioritized
 )
+
+
+class ShopUpgrade(Enum):
+    """All shop upgrades."""
+
+    MOONLIT_PORT_SHOP_SKILL_SLOT = ItemData("Moonlit Port Shop Skill Slot", 5301, count=2)
+    MOONLIT_PORT_SHOP_CONSUMABLE_SLOT = ItemData("Moonlit Port Shop Consumable Slot", 5303)
+    MOONLIT_PORT_SHOP_SERVICE_SLOT = ItemData("Moonlit Port Shop Service Slot", 5304)
+    WARRING_SHOP_SKILL_SLOT = ItemData("Warring Shop Skill Slot", 5305)
+    WARRING_SHOP_CONSUMABLE_SLOT = ItemData("Warring Shop Consumable Slot", 5306)
+    WARRING_SHOP_SERVICE_SLOT = ItemData("Warring Shop Service Slot", 5307)
+    GUARDING_SHOP_SKILL_SLOT = ItemData("Guarding Shop Skill Slot", 5308)
+    GUARDING_SHOP_CONSUMABLE_SLOT = ItemData("Guarding Shop Consumable Slot", 5309)
+    GUARDING_SHOP_SERVICE_SLOT = ItemData("Guarding Shop Service Slot", 5310)
+    DANCER_SHOP_SKILL_SLOT = ItemData("Dancer Shop Skill Slot", 5311)
+    DANCER_SHOP_CONSUMABLE_SLOT = ItemData("Dancer Shop Consumable Slot", 5312)
+    DANCER_SHOP_SERVICE_SLOT = ItemData("Dancer Shop Service Slot", 5313)
+    COMBO_SHOP_SKILL_SLOT = ItemData("Combo Shop Skill Slot", 5314)
+    COMBO_SHOP_CONSUMABLE_SLOT = ItemData("Combo Shop Consumable Slot", 5315)
+    COMBO_SHOP_SERVICE_SLOT = ItemData("Combo Shop Service Slot", 5316)
 
 
 class FillerItem(Enum):
@@ -236,9 +250,10 @@ ITEMS_BY_NAME: dict[str, ItemData] = {
     **{hero.value.kit.main_tileset.name: hero.value.kit.main_tileset for hero in Hero},
     **{hero.value.kit.alt_tileset.name: hero.value.kit.alt_tileset for hero in Hero},
     **{hero.value.kit.random_tileset.name: hero.value.kit.random_tileset for hero in Hero},
+    **{item.value.name: item.value for item in ShopUpgrade},
     **{item.value.name: item.value for item in Skill},
-    PROGRESSIVE_DAY.name: PROGRESSIVE_DAY,
     **{item.value.name: item.value for item in FillerItem},
+    PROGRESSIVE_DAY.name: PROGRESSIVE_DAY,
 }
 
 ITEM_NAME_TO_ID: dict[str, int] = {name: data.id for name, data in ITEMS_BY_NAME.items()}
@@ -264,8 +279,13 @@ def create_all_items(world: ShogunShowdownWorld) -> None:
     itempool: list[Item] = []
 
     # todo! Remove starting hero tiles and tileset from the item pool
-    itempool.extend(world.create_item(tile.value.name) for tile in Tile)
-    itempool.extend(world.create_item(skill.value.name) for skill in Skill)
+    itempool.extend(world.create_item(tile.value.name) for tile in Tile for _ in range(tile.value.count))
+    itempool.extend(
+        world.create_item(shop_upgrade.value.name)
+        for shop_upgrade in ShopUpgrade
+        for _ in range(shop_upgrade.value.count)
+    )
+    itempool.extend(world.create_item(skill.value.name) for skill in Skill for _ in range(skill.value.count))
     itempool.extend(world.create_item(PROGRESSIVE_DAY.name) for _ in range(PROGRESSIVE_DAY.count))
 
     for hero in Hero:
@@ -288,7 +308,7 @@ def create_all_items(world: ShogunShowdownWorld) -> None:
 
 
 def _default_classification(item_data: ItemData) -> ItemClassification:
-    if isinstance(item_data, (ProgressiveItemData, TilesetData)):
+    if isinstance(item_data, TilesetData):
         return ItemClassification.progression
     if isinstance(item_data, FillerItemData):
         return ItemClassification.filler

@@ -20,6 +20,7 @@ Base offset: `SHOGUN_SHOWDOWN_NUMBER_BASE = 0` (defined in `shogun_showdown/worl
 | `5001` | **Progressive Day** | Defined in `items.py` | Custom AP ID (Ascension Days 2–7) |
 | `5100`–`5199` | **Fillers** | Defined in `items.py` | Custom AP IDs (1 Skull, 2 Skulls, 10 Skulls) |
 | `5200`–`5299` | **Traps** | Planned | Custom AP IDs for traps |
+| `5301`–`5343` | **In-Game Shop Slots** (`ShopSlot`) | Defined in `items.py` | Custom AP IDs for Moonlit Port, Warring, Guarding, Dancer, and Combo shop slots |
 
 ---
 

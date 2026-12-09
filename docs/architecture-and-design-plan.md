@@ -48,6 +48,14 @@ The integration consists of two components:
 - Minimal IMGUI (`OnGUI`) or toggleable overlay (e.g., `F8`) for Host/Port, Slot Name, Password, Connect/Disconnect, and connection status.
 - **In-game Notifications:** Can reuse `EventsManager.Instance.PushNotification` (used natively by `Quest.QuestCompleted`) or `UnlockBanner` / a lightweight HUD log for sending and receiving multiworld items.
 
+### F. Deferred Filler & Trap Delivery Queue
+- **Immediate vs. Deferred Items:**
+  - **Meta-fillers (Skulls):** Applied immediately on receipt (including in `CampRoom`), since Skulls are spent in the camp meta-shop.
+  - **Run-scoped fillers & traps (e.g., coins, heals, consumables, traps):** If received while in `CampRoom` or outside active runs, they are acknowledged in `ReceivedItems` immediately (to prevent duplication on reconnect) and stored in a persisted pending queue in Archipelago save data.
+- **Gradual Mid-Run Release:**
+  - Queued items are **not** dumped all at once when a run starts. Instead, they trickle out during active combat on turn/wave/room milestones (never in camp, shops, or menus) with an **escalating release probability** the longer an item remains queued, and spacing/per-room caps to avoid unfair bursts.
+  - **Run End & Visibility:** Define explicit run-end behavior (e.g., capping or clearing leftover traps on death to prevent death spirals, while optionally carrying positive run fillers) and show a lightweight HUD/toast indicator when a queued item triggers.
+
 ---
 
 ## 4. Archipelago World Design (`shogun_showdown.apworld`)
