@@ -20,6 +20,7 @@ public sealed class ApSaveData
     public List<long> PendingRunFillers { get; set; } = new();
     public List<long> PendingRunTraps { get; set; } = new();
     public Dictionary<HeroEnum, HashSet<int>> ClearedHeroDays { get; set; } = new();
+    public HashSet<long> CompletedLocations { get; set; } = new();
 
     [JsonIgnore]
     public string FilePath { get; private set; } = string.Empty;

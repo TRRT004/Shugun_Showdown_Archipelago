@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AgentEnums;
 using HarmonyLib;
 using ProgressionEnums;
@@ -44,6 +45,59 @@ public sealed class CheckTracker
         current.GameOver.AddListener(OnGameOver);
 
         _subscribedEventsManager = current;
+    }
+
+    public void ResyncSavedChecks(ApSaveData state, SlotData slotData)
+    {
+        var toSend = new HashSet<long>(state.CompletedLocations);
+        toSend.UnionWith(state.PurchasedMetaShopChecks);
+        toSend.UnionWith(state.PurchasedShopUpgradeChecks);
+
+        if (UnlocksManager.Instance != null)
+        {
+            foreach (var id in ApIds.ProgressionUnlockIds)
+            {
+                if (UnlocksManager.Instance.Unlocked(id))
+                {
+                    toSend.Add((long)id);
+                }
+            }
+
+            if (slotData.IncludeAchievements)
+            {
+                foreach (var id in ApIds.AchievementUnlockIds)
+                {
+                    if (UnlocksManager.Instance.Unlocked(id))
+                    {
+                        toSend.Add((long)id);
+                    }
+                }
+            }
+        }
+
+        foreach (var kvp in state.ClearedHeroDays)
+        {
+            if (slotData.HeroClearsSanity == 1 && kvp.Value.Count > 0)
+            {
+                toSend.Add(ApIds.GetHeroClearLocationId(kvp.Key));
+            }
+            else if (slotData.HeroClearsSanity == 2)
+            {
+                foreach (int day in kvp.Value)
+                {
+                    toSend.Add(ApIds.GetHeroDayClearLocationId(kvp.Key, day));
+                }
+            }
+            if (kvp.Value.Any(d => d >= 4))
+            {
+                toSend.Add(ApIds.GetHeroTilesetLocationId(kvp.Key, isRandom: true));
+            }
+        }
+
+        if (toSend.Count > 0)
+        {
+            _client.SendLocationChecks(toSend.ToArray());
+        }
     }
 
     private void OnBeginRun()

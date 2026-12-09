@@ -102,17 +102,30 @@ public class Plugin : BaseUnityPlugin
     private void HandleConnected(SlotData slotData, string seed, string slot)
     {
         ConnectionUI.CloseWithoutRestoringMenu();
-        ApState = ApSaveData.LoadOrCreate(seed, slot);
-        SaveIsolationPatches.ActivateApProfile(seed, slot);
-        DeferredDelivery.ResetCounters(slotData);
+        bool sameProfileReconnect = SaveIsolationPatches.IsApProfileActive
+            && SaveIsolationPatches.ActiveSeed == seed
+            && SaveIsolationPatches.ActiveSlot == slot;
+
+        if (!sameProfileReconnect)
+        {
+            ApState = ApSaveData.LoadOrCreate(seed, slot);
+            SaveIsolationPatches.ActivateApProfile(seed, slot);
+            DeferredDelivery.ResetCounters(slotData);
+            GoalAndDeathLink.ResetForNewSession();
+        }
+
         DeferredDelivery.EnsureSubscribed();
         CheckTracker.EnsureSubscribed();
-        GoalAndDeathLink.ResetForNewSession();
         GoalAndDeathLink.EnsureSubscribed();
         ShopScoutCache.ScoutAllShops(slotData.RandomizeShopUpgrades);
+        CheckTracker.ResyncSavedChecks(ApState, slotData);
         ItemReceiver.ProcessPendingItems(ApState);
         GoalAndDeathLink.EvaluateGoal();
-        ChatUI.PushSystemNotice($"Connected to Archipelago ({slot} @ {seed}). AP save active.");
+        ChatUI.PushSystemNotice(
+            sameProfileReconnect
+                ? $"Reconnected to Archipelago ({slot} @ {seed})."
+                : $"Connected to Archipelago ({slot} @ {seed}). AP save active."
+        );
     }
 
     private void HandleItemsUpdated()
@@ -134,6 +147,7 @@ public class Plugin : BaseUnityPlugin
     internal void TickUpdate()
     {
         Client.DrainMainThreadQueue();
+        Client.TickReconnect();
         ConnectionUI.RefreshStatusIfNeeded();
         DeferredDelivery.EnsureSubscribed();
         CheckTracker.EnsureSubscribed();

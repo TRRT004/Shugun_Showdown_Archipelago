@@ -10,14 +10,27 @@ using Archipelago.MultiClient.Net.Helpers;
 using Archipelago.MultiClient.Net.MessageLog.Messages;
 using Archipelago.MultiClient.Net.Models;
 using Archipelago.MultiClient.Net.Packets;
+using ShogunShowdown.Archipelago.Patches;
+using UnityEngine;
 
 namespace ShogunShowdown.Archipelago.Core;
 
 public sealed class ArchipelagoClient
 {
+    private static readonly float[] ReconnectDelays = { 3f, 6f, 10f, 15f };
+
     private readonly ConcurrentQueue<Action> _mainThreadQueue = new();
     private ArchipelagoSession? _session;
     private DeathLinkService? _deathLinkService;
+
+    private bool _userRequestedDisconnect;
+    private bool _reconnectPending;
+    private int _reconnectAttempt;
+    private float _nextReconnectTime;
+    private string _lastHost = string.Empty;
+    private int _lastPort = 38281;
+    private string _lastSlot = string.Empty;
+    private string _lastPassword = string.Empty;
 
     public bool IsConnected { get; private set; }
     public bool IsConnecting { get; private set; }
@@ -52,7 +65,7 @@ public sealed class ArchipelagoClient
     {
         if (IsConnecting || IsConnected)
         {
-            Disconnect();
+            DisconnectInternal(notifyUser: false);
         }
 
         if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(slotName))
@@ -61,8 +74,15 @@ public sealed class ArchipelagoClient
             return;
         }
 
+        _userRequestedDisconnect = false;
+        _reconnectPending = false;
+        _lastHost = host.Trim();
+        _lastPort = port;
+        _lastSlot = slotName.Trim();
+        _lastPassword = password;
+
         IsConnecting = true;
-        StatusText = $"Connecting to {host}:{port}...";
+        StatusText = $"Connecting to {_lastHost}:{port}...";
 
         Task.Run(async () =>
         {
@@ -142,6 +162,8 @@ public sealed class ArchipelagoClient
         var success = (LoginSuccessful)result;
         _session = session;
         IsConnected = true;
+        _reconnectPending = false;
+        _reconnectAttempt = 0;
         SlotName = slotName;
         SeedName = session.RoomState?.Seed ?? "unknown";
         ActiveSlotData = SlotData.FromDictionary(success.SlotData);
@@ -178,17 +200,51 @@ public sealed class ArchipelagoClient
         IsConnected = false;
         _session = null;
         _deathLinkService = null;
-        StatusText = string.IsNullOrEmpty(reason) ? "Disconnected" : $"Disconnected: {reason}";
 
+        if (!_userRequestedDisconnect && !string.IsNullOrEmpty(_lastHost) && !string.IsNullOrEmpty(_lastSlot))
+        {
+            float delay = ReconnectDelays[Math.Min(_reconnectAttempt, ReconnectDelays.Length - 1)];
+            _reconnectAttempt++;
+            _reconnectPending = true;
+            _nextReconnectTime = Time.unscaledTime + delay;
+            StatusText = $"Connection lost — reconnecting in {delay:0}s...";
+            Plugin.Logger.LogWarning($"AP socket closed unexpectedly ({reason}); reconnecting in {delay:0}s.");
+            return;
+        }
+
+        StatusText = string.IsNullOrEmpty(reason) ? "Disconnected" : $"Disconnected: {reason}";
         if (wasConnected)
         {
             OnDisconnected?.Invoke(StatusText);
         }
     }
 
+    public void TickReconnect()
+    {
+        if (!_reconnectPending || IsConnected || IsConnecting || _userRequestedDisconnect)
+        {
+            return;
+        }
+
+        if (Time.unscaledTime >= _nextReconnectTime)
+        {
+            _reconnectPending = false;
+            Plugin.Logger.LogInfo($"Attempting Archipelago auto-reconnect (attempt #{_reconnectAttempt})...");
+            Connect(_lastHost, _lastPort, _lastSlot, _lastPassword);
+        }
+    }
+
     public void Disconnect()
     {
-        bool wasConnected = IsConnected;
+        _userRequestedDisconnect = true;
+        _reconnectPending = false;
+        _reconnectAttempt = 0;
+        DisconnectInternal(notifyUser: true);
+    }
+
+    private void DisconnectInternal(bool notifyUser)
+    {
+        bool wasConnected = IsConnected || SaveIsolationPatches.IsApProfileActive;
         IsConnecting = false;
         IsConnected = false;
         var oldSession = _session;
@@ -211,7 +267,7 @@ public sealed class ArchipelagoClient
             });
         }
 
-        if (wasConnected)
+        if (notifyUser && wasConnected)
         {
             OnDisconnected?.Invoke("Disconnected by user");
         }
@@ -219,7 +275,29 @@ public sealed class ArchipelagoClient
 
     public void SendLocationChecks(params long[] locationIds)
     {
-        if (!IsConnected || _session == null || locationIds.Length == 0)
+        if (locationIds.Length == 0)
+        {
+            return;
+        }
+
+        if (SaveIsolationPatches.IsApProfileActive)
+        {
+            var state = Plugin.Instance.ApState;
+            bool added = false;
+            foreach (long id in locationIds)
+            {
+                if (state.CompletedLocations.Add(id))
+                {
+                    added = true;
+                }
+            }
+            if (added)
+            {
+                state.Save();
+            }
+        }
+
+        if (!IsConnected || _session == null)
         {
             return;
         }
