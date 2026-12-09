@@ -6,7 +6,7 @@ from enum import Enum
 from typing import TYPE_CHECKING
 
 from BaseClasses import Location, Region
-from worlds.shogun_showdown.data import BaseData, UnlockData
+from .data import BaseData, UnlockData
 
 from .options import GoalType, HeroClearsSanity, RegionSanity, StampsAsChecks, WaveSanity
 from .regions import DAYS, Island, Regions, ShopRegion, day_island_name
