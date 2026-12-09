@@ -448,9 +448,16 @@ def create_item_with_correct_classification(world: ShogunShowdownWorld, item_nam
     classification = (
         item_data.classification if item_data.classification is not None else _default_classification(item_data)
     )
-    if item_name in HERO_ABILITY_NAMES or (
-        (item_name in TILE_NAMES or item_name in SKILL_NAMES)
-        and world.options.logic_difficulty.value != LogicDifficulty.option_extreme
+    is_thorns_progression = (
+        item_name == Tile.THORNS.value.name and world.options.enemy_sanity.value > 0
+    )
+    if (
+        item_name in HERO_ABILITY_NAMES
+        or is_thorns_progression
+        or (
+            (item_name in TILE_NAMES or item_name in SKILL_NAMES)
+            and world.options.logic_difficulty.value != LogicDifficulty.option_extreme
+        )
     ):
         classification = (classification & ~ItemClassification.useful) | ItemClassification.progression_deprioritized
 

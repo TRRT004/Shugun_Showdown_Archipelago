@@ -173,10 +173,11 @@ def _set_location_rules(world: ShogunShowdownWorld) -> None:
         ),
     )
 
-    set_rule(
-        world.get_location(RunMilestoneLocation.FIRST_WARRIOR_GAMBLE.value.name),
-        lambda state: state.has_group("Tiles", player, 1),
-    )
+    if world.options.logic_difficulty.value != LogicDifficulty.option_extreme:
+        set_rule(
+            world.get_location(RunMilestoneLocation.FIRST_WARRIOR_GAMBLE.value.name),
+            lambda state: state.has_group("Tiles", player, 1),
+        )
 
     progressive_days = world.options.progressive_days.value > 0
     set_rule(
