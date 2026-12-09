@@ -7,12 +7,26 @@ using ShogunShowdown.Archipelago.Gameplay;
 using ShogunShowdown.Archipelago.Patches;
 using ShogunShowdown.Archipelago.UI;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ShogunShowdown.Archipelago;
 
 [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
 public class Plugin : BaseUnityPlugin
 {
+    private sealed class ApRuntimeHost : MonoBehaviour
+    {
+        private void Update()
+        {
+            Instance?.TickUpdate();
+        }
+
+        private void OnGUI()
+        {
+            Instance?.RenderGUI();
+        }
+    }
+
     internal static new ManualLogSource Logger = null!;
     internal static Plugin Instance { get; private set; } = null!;
 
@@ -31,6 +45,7 @@ public class Plugin : BaseUnityPlugin
     internal NotificationBridge NotificationBridge { get; private set; } = null!;
 
     private Harmony? _harmony;
+    private ApRuntimeHost? _runtimeHost;
     private bool _autoConnectAttempted;
 
     private void Awake()
@@ -58,7 +73,30 @@ public class Plugin : BaseUnityPlugin
         _harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
         _harmony.PatchAll();
 
+        EnsureRuntimeHost();
+        SceneManager.sceneLoaded += OnSceneLoaded;
+
         Logger.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} v{MyPluginInfo.PLUGIN_VERSION} is loaded!");
+    }
+
+    private void EnsureRuntimeHost()
+    {
+        if (_runtimeHost != null)
+        {
+            return;
+        }
+
+        var hostGo = new GameObject("ShogunShowdownArchipelagoHost")
+        {
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        DontDestroyOnLoad(hostGo);
+        _runtimeHost = hostGo.AddComponent<ApRuntimeHost>();
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        EnsureRuntimeHost();
     }
 
     private void HandleConnected(SlotData slotData, string seed, string slot)
@@ -93,7 +131,7 @@ public class Plugin : BaseUnityPlugin
         ChatUI.PushSystemNotice($"Disconnected from Archipelago ({reason}). Restored vanilla save.", "#FA8072");
     }
 
-    private void Update()
+    internal void TickUpdate()
     {
         Client.DrainMainThreadQueue();
         DeferredDelivery.EnsureSubscribed();
@@ -110,20 +148,25 @@ public class Plugin : BaseUnityPlugin
                 PluginConfig.Password.Value
             );
         }
-
-        if (ConnectionUI.Visible && Input.GetKeyDown(KeyCode.Escape))
-        {
-            ConnectionUI.CloseToTitleMenu();
-        }
-
-        if (Input.GetKeyDown(PluginConfig.ToggleChatUiKey.Value))
-        {
-            ChatUI.ToggleExpanded();
-        }
     }
 
-    private void OnGUI()
+    internal void RenderGUI()
     {
+        var ev = Event.current;
+        if (ev != null && ev.type == EventType.KeyDown)
+        {
+            if (ConnectionUI.Visible && ev.keyCode == KeyCode.Escape)
+            {
+                ConnectionUI.CloseToTitleMenu();
+                ev.Use();
+            }
+            else if (ev.keyCode == PluginConfig.ToggleChatUiKey.Value)
+            {
+                ChatUI.ToggleExpanded();
+                ev.Use();
+            }
+        }
+
         ConnectionUI.OnGUI();
         ChatUI.OnGUI();
         DeliveryQueueHUD.OnGUI();

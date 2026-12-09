@@ -64,11 +64,22 @@ public sealed class ArchipelagoClient
         IsConnecting = true;
         StatusText = $"Connecting to {host}:{port}...";
 
-        Task.Run(() =>
+        Task.Run(async () =>
         {
             try
             {
-                var session = ArchipelagoSessionFactory.CreateSession(host.Trim(), port);
+                string trimmedHost = host.Trim();
+                if (!trimmedHost.Contains("://") &&
+                    (trimmedHost.Equals("localhost", StringComparison.OrdinalIgnoreCase) || trimmedHost == "127.0.0.1"))
+                {
+                    trimmedHost = "ws://" + trimmedHost;
+                }
+
+                var session = ArchipelagoSessionFactory.CreateSession(trimmedHost, port);
+                session.Socket.ErrorReceived += (ex, msg) =>
+                {
+                    Plugin.Logger.LogError($"AP socket error: {msg} | {ex}");
+                };
                 session.MessageLog.OnMessageReceived += msg =>
                 {
                     _mainThreadQueue.Enqueue(() => OnLogMessage?.Invoke(msg));
@@ -82,7 +93,10 @@ public sealed class ArchipelagoClient
                     _mainThreadQueue.Enqueue(() => HandleSocketClosed(reason));
                 };
 
-                var result = session.TryConnectAndLogin(
+                var roomInfo = await session.ConnectAsync();
+                Plugin.Logger.LogInfo($"Connected to AP socket (seed={roomInfo?.SeedName}).");
+
+                var result = await session.LoginAsync(
                     "Shogun Showdown",
                     slotName.Trim(),
                     ItemsHandlingFlags.AllItems,
