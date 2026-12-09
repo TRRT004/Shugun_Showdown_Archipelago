@@ -87,12 +87,12 @@ class StartingHeroes(OptionDict):
 
 class StartingTiles(Range):
     """
-    The number of starting tiles the player will have (including the ones in the starting tileset).
+    The number of starting unlocked tiles the player will have.
     """
 
     display_name = "Starting Tiles"
 
-    range_start = 2
+    range_start = 0
     range_end = 42
 
     # The default number of tiles you start with in vanilla
@@ -106,7 +106,7 @@ class StartingSkills(Range):
 
     display_name = "Starting Skills"
 
-    range_start = 1
+    range_start = 0
     range_end = 36
 
     # The default number of skills you start with in vanilla

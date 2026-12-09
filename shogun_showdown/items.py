@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from BaseClasses import Item, ItemClassification
 
 from .data import BaseData, UnlockData
+from .options import LogicDifficulty
 
 if TYPE_CHECKING:
     from .world import ShogunShowdownWorld
@@ -286,6 +287,9 @@ HERO_SET_TILES = {
     + (hero.value.kit.alt_tileset.tiles or ())
     + (hero.value.kit.random_tileset.tiles or ())
 }
+HERO_ABILITY_NAMES: frozenset[str] = frozenset(ability.value.name for ability in HeroAbility)
+TILE_NAMES: frozenset[str] = frozenset(tile.value.name for tile in Tile)
+SKILL_NAMES: frozenset[str] = frozenset(skill.value.name for skill in Skill)
 FILLER_ITEM_DATA: frozenset[ItemData] = frozenset(item.value for item in FillerItem)
 TRAP_ITEM_DATA: frozenset[ItemData] = frozenset(item.value for item in TrapItem)
 
@@ -341,19 +345,13 @@ def _collect_starting_items(world: ShogunShowdownWorld) -> set[str]:
             "random": kit.random_tileset,
         }[tileset_choice]
         add_precollected(tileset_data.name)
-        if tileset_data.tiles:
-            for tile in tileset_data.tiles:
-                add_precollected(tile.value.name)
 
         if ability_unlocked:
             add_precollected(kit.ability.value.name)
 
-    remaining_tiles = [tile.value.name for tile in Tile if tile.value.name not in precollected_set]
-    extra_tile_count = min(
-        len(remaining_tiles),
-        max(0, world.options.starting_tiles.value - len(precollected_set & {t.value.name for t in Tile})),
-    )
-    for tile_name in world.random.sample(remaining_tiles, extra_tile_count):
+    all_tiles = [tile.value.name for tile in Tile]
+    tile_count = min(len(all_tiles), world.options.starting_tiles.value)
+    for tile_name in world.random.sample(all_tiles, tile_count):
         add_precollected(tile_name)
 
     all_skills = [skill.value.name for skill in Skill]
@@ -450,8 +448,11 @@ def create_item_with_correct_classification(world: ShogunShowdownWorld, item_nam
     classification = (
         item_data.classification if item_data.classification is not None else _default_classification(item_data)
     )
-    if item_name in HERO_SET_TILES:
-        classification = (classification & ~ItemClassification.useful) | ItemClassification.progression
+    if item_name in HERO_ABILITY_NAMES or (
+        (item_name in TILE_NAMES or item_name in SKILL_NAMES)
+        and world.options.logic_difficulty.value != LogicDifficulty.option_extreme
+    ):
+        classification = (classification & ~ItemClassification.useful) | ItemClassification.progression_deprioritized
 
     return ShogunShowdownItem(
         name=item_name,
