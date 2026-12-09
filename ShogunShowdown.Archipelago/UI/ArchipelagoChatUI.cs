@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Archipelago.MultiClient.Net.Enums;
+using Archipelago.MultiClient.Net.MessageLog.Messages;
+using Archipelago.MultiClient.Net.MessageLog.Parts;
+using ShogunShowdown.Archipelago.Core;
+using UnityEngine;
+
+namespace ShogunShowdown.Archipelago.UI;
+
+public sealed class ArchipelagoChatUI
+{
+    private const int MaxMessages = 100;
+    private const float AutoFadeSeconds = 8f;
+
+    private readonly ArchipelagoClient _client;
+    private readonly List<(string RichText, float Timestamp)> _messages = new();
+
+    private bool _expanded;
+    private string _chatInput = string.Empty;
+    private Vector2 _scrollPos;
+    private GUIStyle? _richLabelStyle;
+
+    public ArchipelagoChatUI(ArchipelagoClient client)
+    {
+        _client = client;
+        _client.OnLogMessage += HandleLogMessage;
+    }
+
+    public void ToggleExpanded()
+    {
+        _expanded = !_expanded;
+        if (_expanded)
+        {
+            _scrollPos.y = float.MaxValue;
+        }
+    }
+
+    private void HandleLogMessage(LogMessage message)
+    {
+        string rich = FormatMessage(message);
+        _messages.Add((rich, Time.unscaledTime));
+        if (_messages.Count > MaxMessages)
+        {
+            _messages.RemoveAt(0);
+        }
+        _scrollPos.y = float.MaxValue;
+    }
+
+    public void PushSystemNotice(string text, string hexColor = "#FFD166")
+    {
+        _messages.Add(($"<color={hexColor}>{EscapeRichText(text)}</color>", Time.unscaledTime));
+        if (_messages.Count > MaxMessages)
+        {
+            _messages.RemoveAt(0);
+        }
+        _scrollPos.y = float.MaxValue;
+    }
+
+    public void OnGUI()
+    {
+        if (!_client.IsConnected && _messages.Count == 0 && !_expanded)
+        {
+            return;
+        }
+
+        _richLabelStyle ??= new GUIStyle(GUI.skin.label)
+        {
+            richText = true,
+            wordWrap = true,
+            fontSize = 13
+        };
+
+        float width = 460f;
+        float x = 16f;
+
+        if (_expanded)
+        {
+            float height = 280f;
+            float y = Screen.height - height - 16f;
+            GUILayout.BeginArea(new Rect(x, y, width, height), "Archipelago Chat & Activity (F9)", GUI.skin.window);
+
+            _scrollPos = GUILayout.BeginScrollView(_scrollPos, GUILayout.ExpandHeight(true));
+            foreach (var (richText, _) in _messages)
+            {
+                GUILayout.Label(richText, _richLabelStyle);
+            }
+            GUILayout.EndScrollView();
+
+            GUILayout.BeginHorizontal();
+            GUI.SetNextControlName("APChatInput");
+            _chatInput = GUILayout.TextField(_chatInput, GUILayout.ExpandWidth(true));
+            bool submitEnter = Event.current.type == EventType.KeyDown
+                && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter)
+                && GUI.GetNameOfFocusedControl() == "APChatInput";
+
+            if (GUILayout.Button("Send", GUILayout.Width(60)) || submitEnter)
+            {
+                if (!string.IsNullOrWhiteSpace(_chatInput))
+                {
+                    _client.SendChatMessage(_chatInput);
+                    _chatInput = string.Empty;
+                }
+                if (submitEnter)
+                {
+                    Event.current.Use();
+                }
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.EndArea();
+            return;
+        }
+
+        // Compact auto-fading overlay when collapsed
+        float now = Time.unscaledTime;
+        var recent = new List<string>();
+        for (int i = Math.Max(0, _messages.Count - 5); i < _messages.Count; i++)
+        {
+            if (now - _messages[i].Timestamp <= AutoFadeSeconds)
+            {
+                recent.Add(_messages[i].RichText);
+            }
+        }
+
+        if (recent.Count == 0)
+        {
+            return;
+        }
+
+        float compactHeight = 22f * recent.Count + 12f;
+        float compactY = Screen.height - compactHeight - 16f;
+        GUI.Box(new Rect(x, compactY, width, compactHeight), GUIContent.none);
+        GUILayout.BeginArea(new Rect(x + 6f, compactY + 4f, width - 12f, compactHeight - 8f));
+        foreach (var line in recent)
+        {
+            GUILayout.Label(line, _richLabelStyle);
+        }
+        GUILayout.EndArea();
+    }
+
+    private static string FormatMessage(LogMessage message)
+    {
+        var sb = new StringBuilder();
+        foreach (var part in message.Parts)
+        {
+            string color = GetPartHexColor(part);
+            sb.Append($"<color={color}>{EscapeRichText(part.Text)}</color>");
+        }
+        return sb.ToString();
+    }
+
+    private static string GetPartHexColor(MessagePart part)
+    {
+        if (part is ItemMessagePart itemPart)
+        {
+            if ((itemPart.Flags & ItemFlags.Advancement) != 0) return "#AF99EF"; // Progression
+            if ((itemPart.Flags & ItemFlags.NeverExclude) != 0) return "#6D8BE8"; // Useful
+            if ((itemPart.Flags & ItemFlags.Trap) != 0) return "#FA8072"; // Trap
+            return "#00EEEE"; // Filler
+        }
+
+        return part.Type switch
+        {
+            MessagePartType.Player => "#EE00EE",
+            MessagePartType.Location => "#00FF7F",
+            MessagePartType.Entrance => "#6495ED",
+            MessagePartType.HintStatus => "#FFD700",
+            _ => "#FFFFFF"
+        };
+    }
+
+    private static string EscapeRichText(string text)
+    {
+        return text.Replace("<", "&lt;").Replace(">", "&gt;");
+    }
+}

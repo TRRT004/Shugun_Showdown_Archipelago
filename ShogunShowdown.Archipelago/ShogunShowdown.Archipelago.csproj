@@ -49,6 +49,9 @@
 
   <ItemGroup>
     <Compile Remove="libs\**" />
+    <EmbeddedResource Include="Assets\ap_logo.png">
+      <LogicalName>ShogunShowdown.Archipelago.Assets.ap_logo.png</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <Target Name="RemoveBundledNewtonsoft" AfterTargets="ResolvePackageAssets">
