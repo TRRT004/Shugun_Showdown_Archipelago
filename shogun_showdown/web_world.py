@@ -10,6 +10,7 @@ from .options import (
     GoalHeroes,
     GoalType,
     IncludeAchievements,
+    LogicDifficulty,
     ProgressiveDays,
     RandomizeShopUpgrades,
     SkullMultiplier,
@@ -33,7 +34,14 @@ class ShogunShowdownWebWorld(WebWorld):
         OptionGroup("Starting Loadout", [StartingHeroes, StartingTiles, StartingSkills]),
         OptionGroup(
             "Progression & Checks",
-            [ProgressiveDays, RandomizeShopUpgrades, IncludeAchievements, StampsAsChecks, SkullMultiplier],
+            [
+                ProgressiveDays,
+                LogicDifficulty,
+                RandomizeShopUpgrades,
+                IncludeAchievements,
+                StampsAsChecks,
+                SkullMultiplier,
+            ],
         ),
         OptionGroup(
             "Traps & Filler",

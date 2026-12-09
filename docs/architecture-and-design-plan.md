@@ -89,6 +89,7 @@ The integration consists of two components:
 - `starting_tiles` (range `2`–`42`): number of starting tiles, including those in the starting tileset (default `8`).
 - `starting_skills` (range `1`–`36`): number of starting skills (default `17`).
 - `progressive_days` (toggle): `true` (default) / `false` (whether to make the Day item progressive).
+- `logic_difficulty` (choice): `relaxed`, `normal` (default), `hard`, or `extreme` (controls how many unlocked tiles and skills logic expects for harder Days and bosses; `extreme` enforces no tile/skill thresholds).
 - `death_link` (toggle): `true` / `false` (default `false`; hooks hero death in `GameOverScreen` / `CombatSceneManager`).
 - `include_achievements` (toggle): `true` / `false` (default `false`; whether to include in-game achievements as checks).
 - `goal_type` (choice): `beat_the_shogun` (default), `beat_corrupted_soul` (`Beat ???`), `red_stamps` (`HeroStampRank.regular`), or `black_stamps` (`HeroStampRank.ultimate`).
@@ -97,6 +98,8 @@ The integration consists of two components:
 - `stamp_goal` (dict, used when `goal_type` is `red_stamps` or `black_stamps`): `{mode: single_hero | total, count: N}`, default `{mode: total, count: 5}`. `count` is validated pre-gen to be `1`–`5` for `single_hero` or `1`–`25` for `total`.
 - `stamps_as_checks` (toggle): `true` / `false` (default `false`; whether to treat stamps as checks in the game when a stamp goal isn't used).
 - `trap_release_cooldown` (range `1`–`10`): number of turns to wait before a trap release can occur again (default `3`).
+- `trap_percentage` (range `0`–`10`): percentage of total locations/items that will be traps in the item pool (default `3`).
+- `trap_weights` (dict): weights for each trap type (`Skip a Turn`, `Take 1 Damage`, `Get Cursed`; default `1` each).
 - `filler_release_cooldown` (range `1`–`10`): number of turns to wait before a filler release can occur again (default `1`).
 - `skull_multiplier` (range `1`–`10`): the skull multiplier for the game, which affects the number of skulls gained to progress faster in the meta shop (default `1`).
 - `randomize_shop_upgrades` (toggle): `true` (default) / `false` (whether to randomize shop upgrades in the game).

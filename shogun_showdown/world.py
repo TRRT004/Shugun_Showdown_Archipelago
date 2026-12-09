@@ -44,4 +44,6 @@ class ShogunShowdownWorld(World):
         return items.get_random_filler_item_name(self)
 
     def fill_slot_data(self) -> Mapping[str, Any]:
-        return {}
+        return self.options.as_dict(
+            *shogun_options.ShogunShowdownOptions.__annotations__, toggles_as_bools=True, casing="pascal"
+        )

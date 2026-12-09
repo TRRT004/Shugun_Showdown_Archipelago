@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Any, ClassVar, Self
 
-from Options import Choice, OptionDict, OptionError, PerGameCommonOptions, Range, Toggle
+from Options import Choice, DeathLink, OptionDict, OptionError, PerGameCommonOptions, Range, Toggle
 
 
 class StartingHeroes(OptionDict):
@@ -124,15 +124,23 @@ class ProgressiveDays(Toggle):
     default = True
 
 
-class DeathLink(Toggle):
+class LogicDifficulty(Choice):
     """
-    Whether to enable Death Link for this game.
+    Controls how many unlocked tiles and skills logic expects for harder Days and bosses.
+    - relaxed: Expects generous tile/skill pools before harder Days.
+    - normal: Balanced tile/skill progression per Day.
+    - hard: Expects fewer tiles and skills per Day.
+    - extreme: No tile/skill thresholds for harder Days (only hard locks like Progressive Day and heroes).
     """
 
-    display_name = "Death Link"
+    display_name = "Logic Difficulty"
 
-    # The default is to disable Death Link
-    default = False
+    option_relaxed = 0
+    option_normal = 1
+    option_hard = 2
+    option_extreme = 3
+
+    default = option_normal
 
 
 class IncludeAchievements(Toggle):
@@ -364,6 +372,7 @@ class ShogunShowdownOptions(PerGameCommonOptions):
     starting_tiles: StartingTiles
     starting_skills: StartingSkills
     progressive_days: ProgressiveDays
+    logic_difficulty: LogicDifficulty
     death_link: DeathLink
     include_achievements: IncludeAchievements
     goal_type: GoalType
