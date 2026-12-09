@@ -289,6 +289,24 @@ HERO_SET_TILES = {
 FILLER_ITEM_DATA: frozenset[ItemData] = frozenset(item.value for item in FillerItem)
 TRAP_ITEM_DATA: frozenset[ItemData] = frozenset(item.value for item in TrapItem)
 
+ITEM_NAME_GROUPS: dict[str, set[str]] = {
+    "Tiles": {tile.value.name for tile in Tile},
+    "Skills": {skill.value.name for skill in Skill},
+    "Hero Abilities": {ability.value.name for ability in HeroAbility},
+    "Tilesets": {
+        tileset.name
+        for hero in Hero
+        for tileset in (
+            hero.value.kit.main_tileset,
+            hero.value.kit.alt_tileset,
+            hero.value.kit.random_tileset,
+        )
+    },
+    "Shop Upgrades": {upgrade.value.name for upgrade in ShopUpgrade},
+    "Filler": {item.value.name for item in FillerItem},
+    "Traps": {item.value.name for item in TrapItem},
+}
+
 
 def get_random_filler_item_name(world: ShogunShowdownWorld) -> str:
     """Get a random filler item name from the world settings."""

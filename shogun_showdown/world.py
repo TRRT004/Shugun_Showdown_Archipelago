@@ -25,6 +25,7 @@ class ShogunShowdownWorld(World):
     item_name_to_id: ClassVar[dict[str, int]] = {
         name: SHOGUN_SHOWDOWN_NUMBER_BASE + item_id for name, item_id in items.ITEM_NAME_TO_ID.items()
     }
+    item_name_groups: ClassVar[dict[str, set[str]]] = items.ITEM_NAME_GROUPS
 
     def create_regions(self) -> None:
         regions.create_and_connect_regions(self)
