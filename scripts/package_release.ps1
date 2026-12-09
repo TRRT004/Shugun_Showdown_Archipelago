@@ -75,7 +75,7 @@ try {
         $relPosix = $relPath -replace '\\', '/'
         $segments = $relPosix.Split('/')
 
-        if ($segments -contains '__pycache__' -or $segments -contains '.ruff_cache') {
+        if ($segments -contains '__pycache__' -or $segments -contains '.ruff_cache' -or $segments -contains 'test') {
             continue
         }
         if ($file.Name -eq '.apignore' -or $file.Name -eq 'ruff.toml' -or $file.Extension -eq '.pyc' -or $file.Extension -eq '.pyo') {

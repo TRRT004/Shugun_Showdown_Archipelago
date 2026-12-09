@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING
 
 from BaseClasses import Location, Region
-from .data import BaseData, UnlockData
 
+from .data import BaseData, UnlockData
 from .options import GoalType, HeroClearsSanity, RegionSanity, StampsAsChecks, WaveSanity
 from .regions import DAYS, Island, Regions, ShopRegion, day_island_name
 
@@ -420,6 +420,35 @@ LOCATION_NAME_TO_ID.update(
 )
 
 
+def _enum_location_names(enum_cls: type[Enum]) -> set[str]:
+    return {name for loc in enum_cls for name, _ in iter_location_entries(loc.value)}
+
+
+def _collection_location_names(*collections: Iterable[LocationData]) -> set[str]:
+    return {name for collection in collections for loc in collection for name, _ in iter_location_entries(loc)}
+
+
+LOCATION_NAME_GROUPS: dict[str, set[str]] = {
+    "Progression": _enum_location_names(ProgressionLocation),
+    "Achievements": _enum_location_names(Achievements),
+    "Meta Shop": _enum_location_names(MetaShopLocation),
+    "Meta Shop Tiles": {loc.value.name for loc in MetaShopLocation if loc.value.id < 6034},
+    "Meta Shop Skills": {loc.value.name for loc in MetaShopLocation if loc.value.id >= 6034},
+    "Shop Upgrades": _enum_location_names(ShopUpgrades),
+    "Hero Tilesets": _enum_location_names(HeroTilesetLocation),
+    "Bosses": _enum_location_names(BossLocation),
+    "Islands": _enum_location_names(IslandLocation) | _collection_location_names(ISLAND_DAY_LOCATIONS.values()),
+    "Waves": _collection_location_names(WAVE_LOCATIONS.values(), WAVE_DAY_LOCATIONS.values()),
+    "Stamps": _collection_location_names(STAMP_LOCATIONS.values()),
+    "Red Stamps": {loc.name for (rank, _, _), loc in STAMP_LOCATIONS.items() if rank == "Red"},
+    "Black Stamps": {loc.name for (rank, _, _), loc in STAMP_LOCATIONS.items() if rank == "Black"},
+    "Hero Clears": _collection_location_names(HERO_CLEAR_LOCATIONS.values(), HERO_DAY_CLEAR_LOCATIONS.values()),
+    "Enemies": _enum_location_names(EnemyLocation),
+    "Consumables": _enum_location_names(ConsumableLocation),
+    "Run Milestones": _enum_location_names(RunMilestoneLocation),
+}
+
+
 def _add_location(world: ShogunShowdownWorld, region: Region, name: str, loc_id: int) -> None:
     """Create a location and attach it to its parent region."""
     region.locations.append(ShogunShowdownLocation(world.player, name, loc_id, region))
@@ -464,6 +493,58 @@ _BOSS_REGION_MAP: dict[BossLocation, str] = {
     BossLocation.SATO: day_island_name(Regions.DAY1, Island.THEATRE_OF_ILLUSIONS),
     BossLocation.REI: day_island_name(Regions.DAY1, Island.FORSAKEN_GROUNDS),
 }
+
+_ENEMY_REGION_MAP: dict[EnemyLocation, str] = {
+    EnemyLocation.ASHIGARU: day_island_name(Regions.DAY1, Island.BAMBOO_GROVE),
+    EnemyLocation.TWIN_TACHI: day_island_name(Regions.DAY1, Island.BAMBOO_GROVE),
+    EnemyLocation.CHARGER: day_island_name(Regions.DAY1, Island.BAMBOO_GROVE),
+    EnemyLocation.YARI_MASTER: day_island_name(Regions.DAY1, Island.WHISPERING_CAVES),
+    EnemyLocation.SNIPER: day_island_name(Regions.DAY1, Island.HIBIKU_WASTELANDS),
+    EnemyLocation.BARRICADE: day_island_name(Regions.DAY1, Island.HIBIKU_WASTELANDS),
+    EnemyLocation.GUARDIAN: day_island_name(Regions.DAY1, Island.MOONLIT_PORT),
+    EnemyLocation.ARCHER: day_island_name(Regions.DAY1, Island.MOONLIT_PORT),
+    EnemyLocation.GRAPPLER: day_island_name(Regions.DAY1, Island.SPIRIT_GATEWAY),
+    EnemyLocation.SHINOBI: day_island_name(Regions.DAY1, Island.SPIRIT_GATEWAY),
+    EnemyLocation.SUMMONER: day_island_name(Regions.DAY1, Island.SPIRIT_GATEWAY),
+    EnemyLocation.SHIELDER: day_island_name(Regions.DAY1, Island.HOT_SPRINGS),
+    EnemyLocation.WARDEN: day_island_name(Regions.DAY1, Island.FORSAKEN_GROUNDS),
+    EnemyLocation.STRIDER: day_island_name(Regions.DAY1, Island.FORSAKEN_GROUNDS),
+    EnemyLocation.BLIGHT_CHARGER: day_island_name(Regions.DAY1, Island.FORSAKEN_GROUNDS),
+    EnemyLocation.KABUKAI: day_island_name(Regions.DAY1, Island.THEATRE_OF_ILLUSIONS),
+    EnemyLocation.SHADOW_DASHER: day_island_name(Regions.DAY1, Island.HIDEYOSHI_KEEP),
+    EnemyLocation.SWAPPER: day_island_name(Regions.DAY1, Island.IEYASU_GARDEN),
+    EnemyLocation.SHOGUN_SUMMONER: day_island_name(Regions.DAY1, Island.SHOGUN_CASTLE),
+    EnemyLocation.THORNS: day_island_name(Regions.DAY1, Island.BAMBOO_GROVE),
+    EnemyLocation.CORRUPTED_PROGENY: day_island_name(Regions.DAY7, Island.BAMBOO_GROVE),
+}
+
+_ACHIEVEMENT_MID_RUN: frozenset[Achievements] = frozenset(
+    {
+        Achievements.QUADRUPLE_COMBO,
+        Achievements.QUINTUPLE_COMBO,
+        Achievements.STINGY,
+        Achievements.MAX_OUT_TILE,
+        Achievements.COLOSSAL_ATTACK,
+    }
+)
+
+_ACHIEVEMENT_SHOGUN_CLEAR: frozenset[Achievements] = frozenset(
+    {
+        Achievements.BLITZ_DECK,
+        Achievements.JUGGERNAUT_DECK,
+        Achievements.TRUSTY_WEAPONS,
+        Achievements.FRUGAL_FIGHTER,
+        Achievements.ONE_WAY_WARRIOR,
+        Achievements.SHORT_PLAY,
+        Achievements.NO_SKILLS,
+        Achievements.SWIFT_KILLER_HERO_STAMP,
+        Achievements.STRATEGIST_HERO_STAMP,
+        Achievements.COMBO_HERO_STAMP,
+        Achievements.OBLITERATION_HERO_STAMP,
+        Achievements.ALL_STAMPS_FOR_HERO,
+        Achievements.WIN_WITH_ALL_HEROES,
+    }
+)
 
 
 def _shop_region_name(loc: ShopUpgrades) -> str:
@@ -517,8 +598,17 @@ def create_all_locations(world: ShogunShowdownWorld) -> None:
         _add_location(world, day1_bamboo, loc.value.name, loc.value.id)
 
     if world.options.include_achievements.value > 0:
+        day1_moonlit = world.get_region(day_island_name(Regions.DAY1, Island.MOONLIT_PORT))
         for loc in Achievements:
-            _add_location(world, day1, loc.value.name, loc.value.id)
+            if loc == Achievements.TRUE_MASTERY:
+                region = day7_shrine
+            elif loc in _ACHIEVEMENT_SHOGUN_CLEAR:
+                region = day1_castle
+            elif loc in _ACHIEVEMENT_MID_RUN:
+                region = day1_moonlit
+            else:
+                region = day1
+            _add_location(world, region, loc.value.name, loc.value.id)
 
     if world.options.region_sanity.value == RegionSanity.option_islands:
         for loc in IslandLocation:
@@ -557,5 +647,4 @@ def create_all_locations(world: ShogunShowdownWorld) -> None:
 
     if world.options.enemy_sanity.value > 0:
         for loc in EnemyLocation:
-            region = day7_shrine if loc == EnemyLocation.CORRUPTED_PROGENY else day1
-            _add_location(world, region, loc.value.name, loc.value.id)
+            _add_location(world, world.get_region(_ENEMY_REGION_MAP[loc]), loc.value.name, loc.value.id)

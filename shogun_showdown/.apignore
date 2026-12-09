@@ -2,3 +2,4 @@ ruff.toml
 .ruff_cache/
 __pycache__/
 *.pyc
+test/

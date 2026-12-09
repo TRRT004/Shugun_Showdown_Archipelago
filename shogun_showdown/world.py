@@ -22,6 +22,7 @@ class ShogunShowdownWorld(World):
     location_name_to_id: ClassVar[dict[str, int]] = {
         name: SHOGUN_SHOWDOWN_NUMBER_BASE + loc_id for name, loc_id in locations.LOCATION_NAME_TO_ID.items()
     }
+    location_name_groups: ClassVar[dict[str, set[str]]] = locations.LOCATION_NAME_GROUPS
     item_name_to_id: ClassVar[dict[str, int]] = {
         name: SHOGUN_SHOWDOWN_NUMBER_BASE + item_id for name, item_id in items.ITEM_NAME_TO_ID.items()
     }
