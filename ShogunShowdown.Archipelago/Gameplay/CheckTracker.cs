@@ -13,7 +13,7 @@ namespace ShogunShowdown.Archipelago.Gameplay;
 public sealed class CheckTracker
 {
     private readonly ArchipelagoClient _client;
-    private bool _subscribed;
+    private EventsManager? _subscribedEventsManager;
     private int _islandsClearedThisRun;
 
     public CheckTracker(ArchipelagoClient client)
@@ -23,26 +23,27 @@ public sealed class CheckTracker
 
     public void EnsureSubscribed()
     {
-        if (_subscribed || EventsManager.Instance == null)
+        var current = EventsManager.Instance;
+        if (current == null || current == _subscribedEventsManager)
         {
             return;
         }
 
-        EventsManager.Instance.BeginRun.AddListener(OnBeginRun);
-        EventsManager.Instance.EnterRoom.AddListener(OnEnterRoom);
-        EventsManager.Instance.EndOfCombat.AddListener(OnEndOfCombat);
-        EventsManager.Instance.IslandCleared.AddListener(OnIslandCleared);
-        EventsManager.Instance.BossDied.AddListener(OnBossDied);
-        EventsManager.Instance.EnemyDied.AddListener(OnEnemyDied);
-        EventsManager.Instance.PickupPickedUp.AddListener(OnPickupPickedUp);
-        EventsManager.Instance.PotionUsed.AddListener(OnPotionUsed);
-        EventsManager.Instance.TileUpgraded.AddListener(OnTileUpgraded);
-        EventsManager.Instance.ShopItemBought.AddListener(OnShopItemBought);
-        EventsManager.Instance.HeroPerformedSpecialMove.AddListener(OnHeroSpecialMove);
-        EventsManager.Instance.HeroStampObtained.AddListener(OnHeroStampObtained);
-        EventsManager.Instance.GameOver.AddListener(OnGameOver);
+        current.BeginRun.AddListener(OnBeginRun);
+        current.EnterRoom.AddListener(OnEnterRoom);
+        current.EndOfCombat.AddListener(OnEndOfCombat);
+        current.IslandCleared.AddListener(OnIslandCleared);
+        current.BossDied.AddListener(OnBossDied);
+        current.EnemyDied.AddListener(OnEnemyDied);
+        current.PickupPickedUp.AddListener(OnPickupPickedUp);
+        current.PotionUsed.AddListener(OnPotionUsed);
+        current.TileUpgraded.AddListener(OnTileUpgraded);
+        current.ShopItemBought.AddListener(OnShopItemBought);
+        current.HeroPerformedSpecialMove.AddListener(OnHeroSpecialMove);
+        current.HeroStampObtained.AddListener(OnHeroStampObtained);
+        current.GameOver.AddListener(OnGameOver);
 
-        _subscribed = true;
+        _subscribedEventsManager = current;
     }
 
     private void OnBeginRun()

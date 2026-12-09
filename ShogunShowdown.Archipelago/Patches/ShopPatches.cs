@@ -2,9 +2,13 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using HarmonyLib;
+using Parameters;
 using ShogunShowdown.Archipelago.Core;
+using ShogunShowdown.Archipelago.Gameplay;
 using ShopStuff;
+using TileEnums;
 using UnityEngine;
+using UnlocksID;
 using Utils;
 
 namespace ShogunShowdown.Archipelago.Patches;
@@ -90,19 +94,88 @@ public static class ShopPatches
 
         if (locId.HasValue && Plugin.Instance.ShopScoutCache.TryGetDisplay(locId.Value, out var display))
         {
-            // Hide vanilla instantiated Tile preview on UnlockTileShopItem so it doesn't overlap our AP icon
-            if (__instance.shopItemData is UnlockTileShopItem)
+            ApplyScoutedItemGraphic(__instance, display);
+            UpdateScoutedInfoBoxText(__instance, display);
+        }
+    }
+
+    private static void ApplyScoutedItemGraphic(ShopItemUI itemUI, ScoutedDisplayInfo display)
+    {
+        // 1. Local Shogun Showdown Combat Tile -> native Tile prefab always takes priority
+        if (display.IsShogunShowdownItem &&
+            ApIds.TileItemIdToUnlockId.TryGetValue(display.ItemId, out UnlockID tileUnlock) &&
+            ID.tilesID.TryGetValue(tileUnlock, out AttackEnum targetAttack))
+        {
+            if (itemUI.shopItemData is UnlockTileShopItem tileShop && tileShop.attackEnum == targetAttack)
             {
-                foreach (var tile in __instance.GetComponentsInChildren<Tile>(true))
+                return;
+            }
+
+            HideChildTiles(itemUI);
+            if (itemUI.itemSpriteRend != null)
+            {
+                itemUI.itemSpriteRend.sprite = null;
+            }
+
+            if (TilesFactory.Instance != null)
+            {
+                var tile = TilesFactory.Instance.Create(targetAttack);
+                tile.transform.SetParent(itemUI.transform);
+                tile.transform.localPosition = Vector3.up * 7f * TechParams.pixelSize;
+                tile.Interactable = false;
+                if (tile.InfoBoxActivator != null)
                 {
-                    tile.gameObject.SetActive(false);
+                    tile.InfoBoxActivator.ColliderEnabled = false;
                 }
             }
-            if (__instance.itemSpriteRend != null && display.Sprite != null)
+            return;
+        }
+
+        // 2. Local Shogun Showdown Skill -> native Skill sprite always takes priority
+        if (display.IsShogunShowdownItem &&
+            ApIds.SkillItemIdToUnlockId.TryGetValue(display.ItemId, out UnlockID skillUnlock) &&
+            ID.skillsID.TryGetValue(skillUnlock, out Type skillType))
+        {
+            if (itemUI.shopItemData is UnlockSkillShopItem skillShop && skillShop.unlockId == skillUnlock)
             {
-                __instance.itemSpriteRend.sprite = display.Sprite;
+                return;
+            }
+
+            HideChildTiles(itemUI);
+            Sprite? nativeSkillSprite = FindLoadedSkillSprite(skillType);
+            if (itemUI.itemSpriteRend != null)
+            {
+                itemUI.itemSpriteRend.sprite = nativeSkillSprite ?? display.CustomSprite ?? display.FallbackApSprite;
+            }
+            return;
+        }
+
+        // 3. External APWorld items & AP-only items -> custom PNG sprite or default Archipelago logo
+        HideChildTiles(itemUI);
+        if (itemUI.itemSpriteRend != null)
+        {
+            itemUI.itemSpriteRend.sprite = display.CustomSprite ?? display.FallbackApSprite;
+        }
+    }
+
+    private static void HideChildTiles(ShopItemUI itemUI)
+    {
+        foreach (var tile in itemUI.GetComponentsInChildren<Tile>(true))
+        {
+            tile.gameObject.SetActive(false);
+        }
+    }
+
+    private static Sprite? FindLoadedSkillSprite(Type skillType)
+    {
+        foreach (var skill in Resources.FindObjectsOfTypeAll<Skill>())
+        {
+            if (skill != null && skill.GetType() == skillType && skill.Sprite != null)
+            {
+                return skill.Sprite;
             }
         }
+        return null;
     }
 
     [HarmonyPostfix]
@@ -129,11 +202,60 @@ public static class ShopPatches
 
         if (locId.HasValue && Plugin.Instance.ShopScoutCache.TryGetDisplay(locId.Value, out var display))
         {
-            string info = TextUitls.SingleLineHeader(display.ColoredName)
-                + "[vspace]\n<color=#" + __instance.shopItemData.itemTypeColorHex + ">Archipelago Check[end_color]\n"
-                + display.Description;
-            Traverse.Create(__instance).Property("InfoBoxText").SetValue(TextUitls.ReplaceTags(info));
+            UpdateScoutedInfoBoxText(__instance, display);
         }
+    }
+
+    private static void UpdateScoutedInfoBoxText(ShopItemUI itemUI, ScoutedDisplayInfo display)
+    {
+        string? nativeDesc = TryGetNativeDescription(itemUI, display);
+        string info = TextUitls.SingleLineHeader(display.ColoredName)
+            + "[vspace]\n<color=#" + itemUI.shopItemData.itemTypeColorHex + ">Archipelago Check[end_color]";
+        if (!string.IsNullOrEmpty(nativeDesc))
+        {
+            info += "\n" + nativeDesc;
+        }
+        info += "\n" + display.Description;
+        Traverse.Create(itemUI).Property("InfoBoxText").SetValue(TextUitls.ReplaceTags(info));
+    }
+
+    private static string? TryGetNativeDescription(ShopItemUI itemUI, ScoutedDisplayInfo display)
+    {
+        if (!display.IsShogunShowdownItem)
+        {
+            return null;
+        }
+
+        if (ApIds.TileItemIdToUnlockId.TryGetValue(display.ItemId, out UnlockID tileUnlock) &&
+            ID.tilesID.TryGetValue(tileUnlock, out AttackEnum targetAttack))
+        {
+            foreach (var tile in itemUI.GetComponentsInChildren<Tile>(true))
+            {
+                if (tile != null && tile.gameObject.activeSelf && tile.Attack != null && tile.Attack.AttackEnum == targetAttack)
+                {
+                    return tile.Attack.Description;
+                }
+            }
+        }
+        else if (ApIds.SkillItemIdToUnlockId.TryGetValue(display.ItemId, out UnlockID skillUnlock) &&
+                 ID.skillsID.TryGetValue(skillUnlock, out Type skillType))
+        {
+            if (itemUI.shopItemData is UnlockSkillShopItem skillShop && skillShop.unlockId == skillUnlock &&
+                !string.IsNullOrEmpty(skillShop.Description))
+            {
+                return skillShop.Description;
+            }
+
+            foreach (var skill in Resources.FindObjectsOfTypeAll<Skill>())
+            {
+                if (skill != null && skill.GetType() == skillType && !string.IsNullOrEmpty(skill.Description))
+                {
+                    return skill.Description;
+                }
+            }
+        }
+
+        return null;
     }
 
     // --- Purchase Reporting ---

@@ -12,7 +12,7 @@ namespace ShogunShowdown.Archipelago.Gameplay;
 public sealed class GoalAndDeathLinkManager
 {
     private readonly ArchipelagoClient _client;
-    private bool _subscribed;
+    private EventsManager? _subscribedEventsManager;
     private bool _goalSent;
     private bool _incomingDeathLinkActive;
 
@@ -30,14 +30,15 @@ public sealed class GoalAndDeathLinkManager
 
     public void EnsureSubscribed()
     {
-        if (_subscribed || EventsManager.Instance == null)
+        var current = EventsManager.Instance;
+        if (current == null || current == _subscribedEventsManager)
         {
             return;
         }
 
-        EventsManager.Instance.GameOver.AddListener(OnGameOver);
-        EventsManager.Instance.HeroStampObtained.AddListener(OnHeroStampObtained);
-        _subscribed = true;
+        current.GameOver.AddListener(OnGameOver);
+        current.HeroStampObtained.AddListener(OnHeroStampObtained);
+        _subscribedEventsManager = current;
     }
 
     private void OnHeroStampObtained(HeroStamp _)

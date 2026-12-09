@@ -17,6 +17,7 @@ public sealed class PluginConfig
     public ConfigEntry<string> CustomSpritesFolder { get; }
     public ConfigEntry<bool> ShowQueueHudInCamp { get; }
     public ConfigEntry<bool> PushToastNotifications { get; }
+    public ConfigEntry<bool> ShowCollapsedChatFeed { get; }
 
     public PluginConfig(ConfigFile config)
     {
@@ -32,5 +33,6 @@ public sealed class PluginConfig
         CustomSpritesFolder = config.Bind("Visuals", "CustomSpritesFolder", "sprites", "Folder (relative to plugin DLL) containing custom PNG icons for scouted shop items.");
         ShowQueueHudInCamp = config.Bind("UI", "ShowQueueHudInCamp", true, "Show queued fillers/traps HUD while in Camp when items are waiting.");
         PushToastNotifications = config.Bind("UI", "PushToastNotifications", true, "Push Archipelago item/check notifications to the in-game notification banner.");
+        ShowCollapsedChatFeed = config.Bind("UI", "ShowCollapsedChatFeed", false, "Show recent AP chat messages in the bottom-left corner even when the F9 chat feed is collapsed.");
     }
 }

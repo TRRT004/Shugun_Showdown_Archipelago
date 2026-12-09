@@ -10,22 +10,23 @@ namespace ShogunShowdown.Archipelago.Gameplay;
 
 public sealed class DeferredDeliveryManager
 {
-    private bool _subscribed;
+    private EventsManager? _subscribedEventsManager;
 
     public int TurnsUntilNextFiller { get; private set; }
     public int TurnsUntilNextTrap { get; private set; }
 
     public void EnsureSubscribed()
     {
-        if (_subscribed || EventsManager.Instance == null)
+        var current = EventsManager.Instance;
+        if (current == null || current == _subscribedEventsManager)
         {
             return;
         }
 
-        EventsManager.Instance.BeginRun.AddListener(OnBeginRun);
-        EventsManager.Instance.BeginningOfCombatTurn.AddListener(OnBeginningOfCombatTurn);
-        EventsManager.Instance.GameOver.AddListener(OnGameOver);
-        _subscribed = true;
+        current.BeginRun.AddListener(OnBeginRun);
+        current.BeginningOfCombatTurn.AddListener(OnBeginningOfCombatTurn);
+        current.GameOver.AddListener(OnGameOver);
+        _subscribedEventsManager = current;
     }
 
     public void ResetCounters(SlotData slotData)

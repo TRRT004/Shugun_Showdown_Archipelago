@@ -49,10 +49,15 @@ public sealed class SpriteLoader
 
     public Sprite GetItemSprite(string gameName, string itemName, ItemFlags flags)
     {
+        return TryGetCustomItemSprite(gameName, itemName, flags) ?? GetDefaultLogo();
+    }
+
+    public Sprite? TryGetCustomItemSprite(string gameName, string itemName, ItemFlags flags)
+    {
         string baseDir = GetSpritesDirectory();
         if (!Directory.Exists(baseDir))
         {
-            return GetDefaultLogo();
+            return null;
         }
 
         string safeGame = Sanitize(gameName);
@@ -93,7 +98,7 @@ public sealed class SpriteLoader
             }
         }
 
-        return GetDefaultLogo();
+        return null;
     }
 
     private string GetSpritesDirectory()
@@ -111,7 +116,7 @@ public sealed class SpriteLoader
             return null;
         }
         tex.filterMode = FilterMode.Point;
-        float ppu = Math.Max(tex.width, tex.height);
+        float ppu = Math.Max(tex.width, tex.height) * 1.45f;
         return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), ppu);
     }
 

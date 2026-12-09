@@ -62,7 +62,7 @@ public class Plugin : BaseUnityPlugin
         CheckTracker = new CheckTracker(Client);
         GoalAndDeathLink = new GoalAndDeathLinkManager(Client);
         ConnectionUI = new ConnectionUI(PluginConfig, Client);
-        ChatUI = new ArchipelagoChatUI(Client);
+        ChatUI = new ArchipelagoChatUI(PluginConfig, Client);
         DeliveryQueueHUD = new DeliveryQueueHUD(PluginConfig, DeferredDelivery);
         NotificationBridge = new NotificationBridge(PluginConfig, Client);
 
@@ -134,6 +134,7 @@ public class Plugin : BaseUnityPlugin
     internal void TickUpdate()
     {
         Client.DrainMainThreadQueue();
+        ConnectionUI.RefreshStatusIfNeeded();
         DeferredDelivery.EnsureSubscribed();
         CheckTracker.EnsureSubscribed();
         GoalAndDeathLink.EnsureSubscribed();
@@ -152,10 +153,12 @@ public class Plugin : BaseUnityPlugin
 
     internal void RenderGUI()
     {
+        ConnectionUI.OnGUI();
+
         var ev = Event.current;
         if (ev != null && ev.type == EventType.KeyDown)
         {
-            if (ConnectionUI.Visible && ev.keyCode == KeyCode.Escape)
+            if (ConnectionUI.Visible && !ConnectionUI.IsEditing && ev.keyCode == KeyCode.Escape)
             {
                 ConnectionUI.CloseToTitleMenu();
                 ev.Use();
@@ -167,7 +170,6 @@ public class Plugin : BaseUnityPlugin
             }
         }
 
-        ConnectionUI.OnGUI();
         ChatUI.OnGUI();
         DeliveryQueueHUD.OnGUI();
     }

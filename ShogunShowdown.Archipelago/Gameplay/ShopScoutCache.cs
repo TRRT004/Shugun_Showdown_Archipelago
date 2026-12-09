@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.Models;
@@ -8,9 +9,12 @@ namespace ShogunShowdown.Archipelago.Gameplay;
 
 public sealed class ScoutedDisplayInfo
 {
+    public long ItemId { get; set; }
+    public bool IsShogunShowdownItem { get; set; }
     public string ColoredName { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
-    public Sprite Sprite { get; set; } = null!;
+    public Sprite? CustomSprite { get; set; }
+    public Sprite FallbackApSprite { get; set; } = null!;
 }
 
 public sealed class ShopScoutCache
@@ -58,9 +62,12 @@ public sealed class ShopScoutCache
 
         return new ScoutedDisplayInfo
         {
+            ItemId = item.ItemId,
+            IsShogunShowdownItem = string.Equals(gameName, "Shogun Showdown", StringComparison.OrdinalIgnoreCase),
             ColoredName = $"<color=#{hex}>{itemName}</color>",
             Description = $"For <color=#EE00EE>{playerName}</color> ({gameName})",
-            Sprite = _spriteLoader.GetItemSprite(gameName, itemName, item.Flags)
+            CustomSprite = _spriteLoader.TryGetCustomItemSprite(gameName, itemName, item.Flags),
+            FallbackApSprite = _spriteLoader.GetDefaultLogo()
         };
     }
 

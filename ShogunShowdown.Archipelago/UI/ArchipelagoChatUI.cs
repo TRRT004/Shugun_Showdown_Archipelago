@@ -4,6 +4,7 @@ using System.Text;
 using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.MessageLog.Messages;
 using Archipelago.MultiClient.Net.MessageLog.Parts;
+using ShogunShowdown.Archipelago.Config;
 using ShogunShowdown.Archipelago.Core;
 using UnityEngine;
 
@@ -14,6 +15,7 @@ public sealed class ArchipelagoChatUI
     private const int MaxMessages = 100;
     private const float AutoFadeSeconds = 8f;
 
+    private readonly PluginConfig _config;
     private readonly ArchipelagoClient _client;
     private readonly List<(string RichText, float Timestamp)> _messages = new();
 
@@ -22,8 +24,9 @@ public sealed class ArchipelagoChatUI
     private Vector2 _scrollPos;
     private GUIStyle? _richLabelStyle;
 
-    public ArchipelagoChatUI(ArchipelagoClient client)
+    public ArchipelagoChatUI(PluginConfig config, ArchipelagoClient client)
     {
+        _config = config;
         _client = client;
         _client.OnLogMessage += HandleLogMessage;
     }
@@ -60,6 +63,11 @@ public sealed class ArchipelagoChatUI
 
     public void OnGUI()
     {
+        if (!_expanded && !_config.ShowCollapsedChatFeed.Value)
+        {
+            return;
+        }
+
         if (!_client.IsConnected && _messages.Count == 0 && !_expanded)
         {
             return;
