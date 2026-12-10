@@ -26,6 +26,7 @@ public sealed class ArchipelagoChatUI
 
     private readonly PluginConfig _config;
     private readonly ArchipelagoClient _client;
+    private readonly Func<string, bool>? _localCommandHandler;
     private readonly List<(string RichText, float Timestamp, bool IsItemEvent)> _messages = new();
     private readonly List<string> _itemHistory = new();
     private readonly List<string> _sentHistory = new();
@@ -42,10 +43,14 @@ public sealed class ArchipelagoChatUI
     private Vector2 _scrollPos;
     private GUIStyle? _richLabelStyle;
 
-    public ArchipelagoChatUI(PluginConfig config, ArchipelagoClient client)
+    public ArchipelagoChatUI(
+        PluginConfig config,
+        ArchipelagoClient client,
+        Func<string, bool>? localCommandHandler = null)
     {
         _config = config;
         _client = client;
+        _localCommandHandler = localCommandHandler;
         _client.OnLogMessage += HandleLogMessage;
     }
 
@@ -261,10 +266,37 @@ public sealed class ArchipelagoChatUI
             }
         }
 
-        _client.SendChatMessage(_chatInput);
+        string trimmed = _chatInput.Trim();
+        if (trimmed.StartsWith("/"))
+        {
+            HandleLocalCommand(trimmed);
+        }
+        else
+        {
+            _client.SendChatMessage(trimmed);
+        }
+
         _chatInput = string.Empty;
         _draftInput = string.Empty;
         _sentHistoryIndex = -1;
+    }
+
+    private void HandleLocalCommand(string command)
+    {
+        string cmd = command.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0].ToLowerInvariant();
+        if (cmd == "/help")
+        {
+            PushSystemNotice("Local commands: /resync, /status, /goal, /help", "#87CEFA");
+            PushSystemNotice("Server commands (!help, !hint, !missing, ...) work as normal.", "#AAAAAA");
+            return;
+        }
+
+        if (_localCommandHandler != null && _localCommandHandler(cmd))
+        {
+            return;
+        }
+
+        PushSystemNotice($"Unknown local command '{cmd}'. Type /help for available commands.", "#FA8072");
     }
 
     internal static string FormatMessage(LogMessage message)

@@ -38,6 +38,9 @@ public sealed class ArchipelagoClient
     public string SeedName { get; private set; } = string.Empty;
     public string SlotName { get; private set; } = string.Empty;
     public SlotData ActiveSlotData { get; private set; } = new();
+    public int CheckedLocationCount => _session?.Locations.AllLocationsChecked.Count ?? 0;
+    public int TotalLocationCount => _session?.Locations.AllLocations.Count ?? 0;
+    public int ReceivedItemCount => _session?.Items.AllItemsReceived.Count ?? 0;
     public ArchipelagoSession? Session => _session;
 
     public event Action<SlotData, string, string>? OnConnected;

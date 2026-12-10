@@ -53,7 +53,7 @@ The integration consists of two components:
 
 ### F. UI & Notifications (`ConnectionUI`, `ArchipelagoChatUI`, `DeliveryQueueHUD`, `NotificationBridge`)
 - **`ConnectionUI` & `TitleScreenMenuPatches`:** Clones the Title Screen Settings (`OpenOptionsMenuItem`) button into a native **Archipelago** starting menu option that opens a centered connection panel for Host/Port, Slot Name, Password, Connect/Disconnect, and Back.
-- **`ArchipelagoChatUI` (`F9`):** Graphic activity & chat feed (auto-fading when collapsed, scrollable with rich-text player/item/location colors and chat/`!hint` input when expanded).
+- **`ArchipelagoChatUI` (`F9`):** Graphic activity & chat feed (auto-fading when collapsed, scrollable with rich-text player/item/location colors, local `/resync`, `/status`, `/goal`, `/help` commands, and server chat/`!hint` input when expanded).
 - **`DeliveryQueueHUD`:** Explicit graphic HUD panel visible during combat (and optionally in Camp) showing the next queued trap, next queued reward, and exact turns remaining until each triggers.
 - **`NotificationBridge`:** Forwards key AP item/goal notifications to `EventsManager.Instance.PushNotification`.
 

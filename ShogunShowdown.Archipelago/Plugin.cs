@@ -72,7 +72,7 @@ public class Plugin : BaseUnityPlugin
         GoalAndDeathLink = new GoalAndDeathLinkManager(Client);
         UndoManager = new UndoManager();
         ConnectionUI = new ConnectionUI(PluginConfig, Client);
-        ChatUI = new ArchipelagoChatUI(PluginConfig, Client);
+        ChatUI = new ArchipelagoChatUI(PluginConfig, Client, HandleLocalChatCommand);
         DeliveryQueueHUD = new DeliveryQueueHUD(PluginConfig, DeferredDelivery);
         UndoHUD = new UndoHUD(PluginConfig, UndoManager);
         NotificationBridge = new NotificationBridge(PluginConfig, Client);
@@ -142,6 +142,16 @@ public class Plugin : BaseUnityPlugin
             GoalAndDeathLink.ResetForNewSession();
         }
 
+        ResyncSession(slotData);
+        ChatUI.PushSystemNotice(
+            sameProfileReconnect
+                ? $"Reconnected to Archipelago ({slot} @ {seed})."
+                : $"Connected to Archipelago ({slot} @ {seed}). AP save active."
+        );
+    }
+
+    private void ResyncSession(SlotData slotData)
+    {
         DeferredDelivery.EnsureSubscribed();
         CheckTracker.EnsureSubscribed();
         GoalAndDeathLink.EnsureSubscribed();
@@ -149,12 +159,54 @@ public class Plugin : BaseUnityPlugin
         CheckTracker.ResyncSavedChecks(ApState, slotData);
         ItemReceiver.ProcessPendingItems(ApState);
         GoalAndDeathLink.EvaluateGoal();
-        ChatUI.PushSystemNotice(
-            sameProfileReconnect
-                ? $"Reconnected to Archipelago ({slot} @ {seed})."
-                : $"Connected to Archipelago ({slot} @ {seed}). AP save active."
-        );
     }
+
+    private bool HandleLocalChatCommand(string command)
+    {
+        if (!Client.IsConnected)
+        {
+            ChatUI.PushSystemNotice("Not connected to Archipelago.", "#FA8072");
+            return command is "/resync" or "/status" or "/goal";
+        }
+
+        switch (command)
+        {
+            case "/resync":
+                ResyncSession(Client.ActiveSlotData);
+                ChatUI.PushSystemNotice(
+                    $"Resynced: {Client.CheckedLocationCount}/{Client.TotalLocationCount} checks, " +
+                    $"{ApState.LastProcessedItemIndex}/{Client.ReceivedItemCount} items processed.",
+                    "#00FF7F"
+                );
+                return true;
+
+            case "/status":
+                SlotData slot = Client.ActiveSlotData;
+                ChatUI.PushSystemNotice(
+                    $"Slot: {Client.SlotName} @ {Client.SeedName} | Checks: {Client.CheckedLocationCount}/{Client.TotalLocationCount} | " +
+                    $"Items: {ApState.LastProcessedItemIndex}/{Client.ReceivedItemCount} | DeathLink: {(slot.DeathLink ? "On" : "Off")}",
+                    "#87CEFA"
+                );
+                return true;
+
+            case "/goal":
+                GoalAndDeathLink.EvaluateGoal();
+                ChatUI.PushSystemNotice($"Goal: {DescribeGoal(Client.ActiveSlotData)}", "#87CEFA");
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    private static string DescribeGoal(SlotData slot) => slot.GoalType switch
+    {
+        0 => $"Beat the Shogun on Day {slot.GoalDay} with {slot.GoalHeroes} hero(es)",
+        1 => $"Beat ??? (Corrupted Soul) on Day 7 with {slot.GoalHeroes} hero(es)",
+        2 => $"Earn {slot.StampGoalCount} Red Stamp(s) ({slot.StampGoalMode})",
+        3 => $"Earn {slot.StampGoalCount} Black Stamp(s) ({slot.StampGoalMode})",
+        _ => $"GoalType {slot.GoalType}"
+    };
 
     private void HandleItemsUpdated()
     {
