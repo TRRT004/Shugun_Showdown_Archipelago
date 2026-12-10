@@ -13,13 +13,29 @@ namespace ShogunShowdown.Archipelago.UI;
 public sealed class ArchipelagoChatUI
 {
     private const int MaxMessages = 100;
+    private const int MaxItemHistory = 200;
+    private const int MaxSentHistory = 50;
     private const float AutoFadeSeconds = 8f;
+
+    private enum FeedTab
+    {
+        All,
+        Items,
+        Chat
+    }
 
     private readonly PluginConfig _config;
     private readonly ArchipelagoClient _client;
-    private readonly List<(string RichText, float Timestamp)> _messages = new();
+    private readonly List<(string RichText, float Timestamp, bool IsItemEvent)> _messages = new();
+    private readonly List<string> _itemHistory = new();
+    private readonly List<string> _sentHistory = new();
+
+    private FeedTab _activeTab = FeedTab.All;
+    private int _sentHistoryIndex = -1;
+    private string _draftInput = string.Empty;
 
     private bool _expanded;
+    public bool IsExpanded => _expanded;
     private bool _windowPositionInitialized;
     private Rect _windowRect = new(16f, 0f, 460f, 280f);
     private string _chatInput = string.Empty;
@@ -45,17 +61,31 @@ public sealed class ArchipelagoChatUI
     private void HandleLogMessage(LogMessage message)
     {
         string rich = FormatMessage(message);
-        _messages.Add((rich, Time.unscaledTime));
+        bool isItem = message is ItemSendLogMessage;
+        _messages.Add((rich, Time.unscaledTime, isItem));
         if (_messages.Count > MaxMessages)
         {
             _messages.RemoveAt(0);
         }
+
+        if (message is ItemSendLogMessage itemMsg && (itemMsg.IsSenderTheActivePlayer || itemMsg.IsReceiverTheActivePlayer))
+        {
+            string tag = itemMsg.IsReceiverTheActivePlayer
+                ? "<color=#00FF7F>[Recv]</color>"
+                : "<color=#FFD166>[Sent]</color>";
+            _itemHistory.Add($"{tag} {rich}");
+            if (_itemHistory.Count > MaxItemHistory)
+            {
+                _itemHistory.RemoveAt(0);
+            }
+        }
+
         _scrollPos.y = float.MaxValue;
     }
 
     public void PushSystemNotice(string text, string hexColor = "#FFD166")
     {
-        _messages.Add(($"<color={hexColor}>{EscapeRichText(text)}</color>", Time.unscaledTime));
+        _messages.Add(($"<color={hexColor}>{EscapeRichText(text)}</color>", Time.unscaledTime, false));
         if (_messages.Count > MaxMessages)
         {
             _messages.RemoveAt(0);
@@ -128,38 +158,116 @@ public sealed class ArchipelagoChatUI
 
     private void DrawExpandedWindow(int windowId)
     {
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Toggle(_activeTab == FeedTab.All, "All", GUI.skin.button)) _activeTab = FeedTab.All;
+        if (GUILayout.Toggle(_activeTab == FeedTab.Items, $"Items ({_itemHistory.Count})", GUI.skin.button)) _activeTab = FeedTab.Items;
+        if (GUILayout.Toggle(_activeTab == FeedTab.Chat, "Chat", GUI.skin.button)) _activeTab = FeedTab.Chat;
+        GUILayout.EndHorizontal();
+
         _scrollPos = GUILayout.BeginScrollView(_scrollPos, GUILayout.ExpandHeight(true));
-        foreach (var (richText, _) in _messages)
+        if (_activeTab == FeedTab.Items)
         {
-            GUILayout.Label(richText, _richLabelStyle);
+            if (_itemHistory.Count == 0)
+            {
+                GUILayout.Label("<color=#AAAAAA>No items sent or received yet.</color>", _richLabelStyle);
+            }
+            else
+            {
+                foreach (var entry in _itemHistory)
+                {
+                    GUILayout.Label(entry, _richLabelStyle);
+                }
+            }
+        }
+        else
+        {
+            foreach (var (richText, _, isItemEvent) in _messages)
+            {
+                if (_activeTab == FeedTab.Chat && isItemEvent)
+                {
+                    continue;
+                }
+                GUILayout.Label(richText, _richLabelStyle);
+            }
         }
         GUILayout.EndScrollView();
 
         GUILayout.BeginHorizontal();
+        var ev = Event.current;
+        bool isInputFocused = GUI.GetNameOfFocusedControl() == "APChatInput";
+        if (isInputFocused && ev.type == EventType.KeyDown)
+        {
+            if (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter)
+            {
+                SendCurrentInput();
+                ev.Use();
+            }
+            else if (ev.keyCode == KeyCode.UpArrow && _sentHistory.Count > 0)
+            {
+                if (_sentHistoryIndex == -1)
+                {
+                    _draftInput = _chatInput;
+                    _sentHistoryIndex = _sentHistory.Count - 1;
+                }
+                else if (_sentHistoryIndex > 0)
+                {
+                    _sentHistoryIndex--;
+                }
+                _chatInput = _sentHistory[_sentHistoryIndex];
+                ev.Use();
+            }
+            else if (ev.keyCode == KeyCode.DownArrow && _sentHistoryIndex != -1)
+            {
+                if (_sentHistoryIndex < _sentHistory.Count - 1)
+                {
+                    _sentHistoryIndex++;
+                    _chatInput = _sentHistory[_sentHistoryIndex];
+                }
+                else
+                {
+                    _sentHistoryIndex = -1;
+                    _chatInput = _draftInput;
+                }
+                ev.Use();
+            }
+        }
+
         GUI.SetNextControlName("APChatInput");
         _chatInput = GUILayout.TextField(_chatInput, GUILayout.ExpandWidth(true));
-        bool submitEnter = Event.current.type == EventType.KeyDown
-            && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter)
-            && GUI.GetNameOfFocusedControl() == "APChatInput";
 
-        if (GUILayout.Button("Send", GUILayout.Width(60)) || submitEnter)
+        if (GUILayout.Button("Send", GUILayout.Width(60)))
         {
-            if (!string.IsNullOrWhiteSpace(_chatInput))
-            {
-                _client.SendChatMessage(_chatInput);
-                _chatInput = string.Empty;
-            }
-            if (submitEnter)
-            {
-                Event.current.Use();
-            }
+            SendCurrentInput();
+            GUI.FocusControl("APChatInput");
         }
         GUILayout.EndHorizontal();
 
         GUI.DragWindow(new Rect(0f, 0f, _windowRect.width, 24f));
     }
 
-    private static string FormatMessage(LogMessage message)
+    private void SendCurrentInput()
+    {
+        if (string.IsNullOrWhiteSpace(_chatInput))
+        {
+            return;
+        }
+
+        if (_sentHistory.Count == 0 || _sentHistory[_sentHistory.Count - 1] != _chatInput)
+        {
+            _sentHistory.Add(_chatInput);
+            if (_sentHistory.Count > MaxSentHistory)
+            {
+                _sentHistory.RemoveAt(0);
+            }
+        }
+
+        _client.SendChatMessage(_chatInput);
+        _chatInput = string.Empty;
+        _draftInput = string.Empty;
+        _sentHistoryIndex = -1;
+    }
+
+    internal static string FormatMessage(LogMessage message)
     {
         var sb = new StringBuilder();
         foreach (var part in message.Parts)

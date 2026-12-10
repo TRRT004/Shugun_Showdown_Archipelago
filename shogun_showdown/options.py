@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Any, ClassVar, Self
 
-from Options import Choice, DeathLink, OptionDict, OptionError, PerGameCommonOptions, Range, Toggle
+from Options import Choice, DeathLink, DefaultOnToggle, OptionDict, OptionError, PerGameCommonOptions, Range, Toggle
 
 
 class StartingHeroes(OptionDict):
@@ -435,6 +435,69 @@ class TrapWeights(OptionDict):
             raise OptionError(f"{player_name}: At least one trap type must have a weight greater than 0.")
 
 
+class SkipPostVictoryCutscenes(Toggle):
+    """
+    Skip post-victory Diorama and Credits scenes and return straight to Camp.
+    """
+
+    display_name = "Skip Post-Victory Cutscenes"
+
+
+class ShowBossHp(DefaultOnToggle):
+    """
+    Display numeric HP / MaxHP on boss health bars during boss fights.
+    """
+
+    display_name = "Show Boss HP"
+
+
+class ShowCorruptedSoulHp(Toggle):
+    """
+    Keep the boss health bar visible during the Corrupted Soul boss fight.
+    """
+
+    display_name = "Show Corrupted Soul Health Bar"
+
+
+class FreeRandomDeckReroll(DefaultOnToggle):
+    """
+    Allow rerolling a hero's Random starting deck in Camp for 0 Skulls.
+    """
+
+    display_name = "Free Random Deck Reroll"
+
+
+class RevealMap(DefaultOnToggle):
+    """
+    Remove fog of war on the overworld map so all islands and locations are visible immediately.
+    """
+
+    display_name = "Reveal Map"
+
+
+class MaxUndoCharges(Range):
+    """
+    Maximum number of Undo charges allowed per run (0 disables Undo).
+    The item pool receives (max_undo_charges - starting_undo_charges) Undo Move items.
+    """
+
+    display_name = "Max Undo Charges"
+    range_start = 0
+    range_end = 2
+    default = 0
+
+
+class StartingUndoCharges(Range):
+    """
+    Number of per-run Undo charges the player starts with from Turn 1.
+    """
+
+    display_name = "Starting Undo Charges"
+    range_start = 0
+    range_end = 2
+    default = 0
+
+
 @dataclass
 class ShogunShowdownOptions(PerGameCommonOptions):
     starting_heroes: StartingHeroes
@@ -459,3 +522,10 @@ class ShogunShowdownOptions(PerGameCommonOptions):
     filler_release_cooldown: FillerReleaseCooldown
     skull_multiplier: SkullMultiplier
     randomize_shop_upgrades: RandomizeShopUpgrades
+    skip_post_victory_cutscenes: SkipPostVictoryCutscenes
+    show_boss_hp: ShowBossHp
+    show_corrupted_soul_hp: ShowCorruptedSoulHp
+    free_random_deck_reroll: FreeRandomDeckReroll
+    reveal_map: RevealMap
+    max_undo_charges: MaxUndoCharges
+    starting_undo_charges: StartingUndoCharges

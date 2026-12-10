@@ -13,6 +13,7 @@ public static class ApIds
 {
     // --- Special Item IDs ---
     public const long ProgressiveDayItemId = 5001;
+    public const long UndoMoveItemId = 5401;
 
     // --- Hero Order (matches shogun_showdown/locations.py HERO_NAMES) ---
     public static readonly HeroEnum[] HeroOrder =

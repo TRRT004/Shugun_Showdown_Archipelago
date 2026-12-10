@@ -35,6 +35,13 @@ public sealed class SlotData
     public int FillerReleaseCooldown { get; private set; } = 1;
     public int SkullMultiplier { get; private set; } = 1;
     public bool RandomizeShopUpgrades { get; private set; } = true;
+    public bool SkipPostVictoryCutscenes { get; private set; }
+    public bool ShowBossHp { get; private set; } = true;
+    public bool ShowCorruptedSoulHp { get; private set; }
+    public bool FreeRandomDeckReroll { get; private set; } = true;
+    public bool RevealMap { get; private set; } = true;
+    public int MaxUndoCharges { get; private set; }
+    public int StartingUndoCharges { get; private set; }
 
     public static SlotData FromDictionary(IReadOnlyDictionary<string, object>? raw)
     {
@@ -63,6 +70,13 @@ public sealed class SlotData
         data.FillerReleaseCooldown = Math.Max(1, GetInt(raw, "FillerReleaseCooldown", 1));
         data.SkullMultiplier = Math.Max(1, GetInt(raw, "SkullMultiplier", 1));
         data.RandomizeShopUpgrades = GetBool(raw, "RandomizeShopUpgrades", true);
+        data.SkipPostVictoryCutscenes = GetBool(raw, "SkipPostVictoryCutscenes", false);
+        data.ShowBossHp = GetBool(raw, "ShowBossHp", true);
+        data.ShowCorruptedSoulHp = GetBool(raw, "ShowCorruptedSoulHp", false);
+        data.FreeRandomDeckReroll = GetBool(raw, "FreeRandomDeckReroll", true);
+        data.RevealMap = GetBool(raw, "RevealMap", true);
+        data.MaxUndoCharges = Math.Clamp(GetInt(raw, "MaxUndoCharges", 0), 0, 2);
+        data.StartingUndoCharges = Math.Clamp(GetInt(raw, "StartingUndoCharges", 0), 0, 2);
 
         if (raw.TryGetValue("StartingHeroes", out var heroesObj) && heroesObj != null)
         {

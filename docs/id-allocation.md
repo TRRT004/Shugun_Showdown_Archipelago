@@ -21,6 +21,7 @@ Base offset: `SHOGUN_SHOWDOWN_NUMBER_BASE = 0` (defined in `shogun_showdown/worl
 | `5100`–`5112` | **Fillers** | Implemented (apworld + plugin) | Custom AP IDs (Skulls, Coins, Consumables) |
 | `5201`–`5205` | **Traps** | Implemented (apworld + plugin) | Custom AP IDs (`Skip a Turn`, `Take 1 Damage`, `Get Cursed`, `Lose a Consumable`, `Spawn a Charger`) |
 | `5301`–`5316` | **In-Game Shop Slots** (`ShopUpgrade`) | Implemented (apworld + plugin) | Custom AP IDs for Moonlit Port, Warring, Guarding, Dancer, and Combo shop slots (`5302` unused; `5301` has count=2) |
+| `5401` | **Undo Move** (`UNDO_MOVE`) | Implemented (apworld + plugin) | Custom AP ID granting `+1` per-run Undo charge (up to `max_undo_charges`) |
 
 ---
 

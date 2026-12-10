@@ -214,6 +214,8 @@ PROGRESSIVE_DAY = ItemData(
     "Progressive Day", 5001, count=6, classification=ItemClassification.progression_deprioritized
 )
 
+UNDO_MOVE = ItemData("Undo Move", 5401, count=0, classification=ItemClassification.useful)
+
 
 class ShopUpgrade(Enum):
     """All shop upgrades."""
@@ -274,6 +276,7 @@ ITEMS_BY_NAME: dict[str, ItemData] = {
     **{item.value.name: item.value for item in FillerItem},
     **{item.value.name: item.value for item in TrapItem},
     PROGRESSIVE_DAY.name: PROGRESSIVE_DAY,
+    UNDO_MOVE.name: UNDO_MOVE,
 }
 
 ITEM_NAME_TO_ID: dict[str, int] = {name: data.id for name, data in ITEMS_BY_NAME.items()}
@@ -390,6 +393,13 @@ def create_all_items(world: ShogunShowdownWorld) -> None:
     )
     if world.options.progressive_days.value > 0:
         itempool.extend(world.create_item(PROGRESSIVE_DAY.name) for _ in range(PROGRESSIVE_DAY.count))
+
+    undo_item_count = max(
+        0,
+        world.options.max_undo_charges.value - world.options.starting_undo_charges.value,
+    )
+    if undo_item_count > 0:
+        itempool.extend(world.create_item(UNDO_MOVE.name) for _ in range(undo_item_count))
 
     itempool.extend(
         world.create_item(name)

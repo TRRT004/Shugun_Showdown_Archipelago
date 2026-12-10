@@ -1,27 +1,35 @@
 from typing import ClassVar
 
 from BaseClasses import Tutorial
-from Options import OptionGroup
 from worlds.AutoWorld import WebWorld
+
+from Options import OptionGroup
 
 from .options import (
     EnemySanity,
     FillerReleaseCooldown,
+    FreeRandomDeckReroll,
     GoalDayNumber,
     GoalHeroes,
     GoalType,
     HeroClearsSanity,
     IncludeAchievements,
     LogicDifficulty,
+    MaxUndoCharges,
     ProgressiveDays,
     RandomizeShopUpgrades,
     RegionSanity,
+    RevealMap,
+    ShowBossHp,
+    ShowCorruptedSoulHp,
+    SkipPostVictoryCutscenes,
     SkullMultiplier,
     StampGoal,
     StampsAsChecks,
     StartingHeroes,
     StartingSkills,
     StartingTiles,
+    StartingUndoCharges,
     TrapPercentage,
     TrapReleaseCooldown,
     TrapWeights,
@@ -65,6 +73,18 @@ class ShogunShowdownWebWorld(WebWorld):
             "Traps & Filler",
             [TrapPercentage, TrapWeights, TrapReleaseCooldown, FillerReleaseCooldown],
             start_collapsed=True,
+        ),
+        OptionGroup(
+            "QOL",
+            [
+                SkipPostVictoryCutscenes,
+                ShowBossHp,
+                ShowCorruptedSoulHp,
+                FreeRandomDeckReroll,
+                RevealMap,
+                MaxUndoCharges,
+                StartingUndoCharges,
+            ],
         ),
     ]
     options_presets: ClassVar[dict[str, dict[str, object]]] = {

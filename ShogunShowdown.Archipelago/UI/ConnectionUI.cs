@@ -212,7 +212,13 @@ public sealed class ConnectionUI
         SetRowText("slot", FormatField("Slot", _slot, _editingField == "slot"));
         SetRowText("password", FormatField("Password", string.IsNullOrEmpty(_password) ? "(none)" : new string('*', _password.Length), _editingField == "password"));
 
-        string statusColor = _client.IsConnected ? "#00FF7F" : (_client.IsConnecting ? "#FFD166" : "#AAAAAA");
+        bool isError = !string.IsNullOrEmpty(_client.StatusText)
+            && (_client.StatusText.Contains("Error", StringComparison.OrdinalIgnoreCase)
+                || _client.StatusText.Contains("Failed", StringComparison.OrdinalIgnoreCase)
+                || _client.StatusText.Contains("Invalid", StringComparison.OrdinalIgnoreCase));
+        string statusColor = _client.IsConnected
+            ? "#00FF7F"
+            : (_client.IsConnecting ? "#FFD166" : (isError ? "#FF6B6B" : "#CCCCCC"));
         SetRowText("status", $"<color={statusColor}>{_client.StatusText}</color>");
 
         string connectLabel = _client.IsConnected

@@ -30,11 +30,11 @@ public sealed class NotificationBridge
             {
                 return;
             }
-            PushInGame(itemMsg.ToString());
+            PushInGame(ArchipelagoChatUI.FormatMessage(itemMsg));
         }
         else if (message is GoalLogMessage or CountdownLogMessage)
         {
-            PushInGame(message.ToString());
+            PushInGame(ArchipelagoChatUI.FormatMessage(message));
         }
     }
 

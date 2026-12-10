@@ -10,6 +10,7 @@ namespace ShogunShowdown.Archipelago.Gameplay;
 public sealed class ScoutedDisplayInfo
 {
     public long ItemId { get; set; }
+    public bool IsLocalPlayer { get; set; }
     public bool IsShogunShowdownItem { get; set; }
     public string ColoredName { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
@@ -60,9 +61,13 @@ public sealed class ShopScoutCache
         string gameName = item.Player?.Game ?? "Archipelago";
         string hex = GetClassificationHex(item.Flags);
 
+        int activeSlot = _client.Session?.ConnectionInfo.Slot ?? -1;
+        bool isLocalPlayer = item.Player != null && item.Player.Slot == activeSlot;
+
         return new ScoutedDisplayInfo
         {
             ItemId = item.ItemId,
+            IsLocalPlayer = isLocalPlayer,
             IsShogunShowdownItem = string.Equals(gameName, "Shogun Showdown", StringComparison.OrdinalIgnoreCase),
             ColoredName = $"<color=#{hex}>{itemName}</color>",
             Description = $"For <color=#EE00EE>{playerName}</color> ({gameName})",

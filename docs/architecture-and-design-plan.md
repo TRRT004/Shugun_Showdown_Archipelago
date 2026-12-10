@@ -47,7 +47,7 @@ The integration consists of two components:
 - **Custom Sprites:** `SpriteLoader` resolves custom `.png` icons from `<PluginDir>/sprites/` (`<game>/<item>.png` → `<item>.png` → `<classification>.png` → `<game>/default.png`) and falls back to the embedded official Archipelago logo (`Assets/ap_logo.png`).
 - **Meta-Shop & In-Game Shop Upgrades:** `ShopPatches` gates Meta-Shop `CanBeSold` on `!PurchasedMetaShopChecks.Contains(locId)` (so receiving a tile/skill from AP doesn't hide its shop check), renders scouted names/descriptions/sprites on `ShopItemUI`, and drives in-game shop slot counts from `UnlockedShopSlots` when `RandomizeShopUpgrades` is enabled.
 
-### E. `CheckTracker`, `CombatCheckPatches` & `GoalAndDeathLinkManager`
+### E. `CheckTracker`, `WarriorGamblePatches` & `GoalAndDeathLinkManager`
 - **Check Hooks:** Subscribes to `EventsManager.Instance` (`EnterRoom`, `EndOfCombat`, `IslandCleared`, `BossDied`, `EnemyDied`, `PickupPickedUp`, `PotionUsed`, `TileUpgraded`, `ShopItemBought`, `HeroPerformedSpecialMove`, `HeroStampObtained`, `GameOver`) plus `WarriorGambleUpgrade.Upgrade` (and guards `WarriorGambleUpgrade.CanUpgradeTile` when `< 2` unlocked tiles exist).
 - **Goals & DeathLink:** Evaluates all 4 `GoalType` modes (`beat_the_shogun`, `beat_corrupted_soul`, `red_stamps`, `black_stamps`) and wires `DeathLinkService` without echo loops.
 

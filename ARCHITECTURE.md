@@ -88,8 +88,8 @@ Shugun_Showdown_Archipelago/
   - Enqueues run-scoped Coins, Consumables, and Traps (`Skip a Turn`, `Take 1 Damage`, `Get Cursed`, `Lose a Consumable`, `Spawn a Charger`), releasing them on `BeginningOfCombatTurn` in active `CombatRoom` encounters according to `FillerReleaseCooldown` and `TrapReleaseCooldown`.
   - Clears leftover queued traps on death to prevent death spirals while preserving queued positive fillers for the next run.
   - Displays an explicit **AP Delivery Queue HUD** showing the next trap, next reward, and exact turns remaining.
-- **Check, Goal & DeathLink Hooks (`Gameplay/CheckTracker`, `Patches/CombatCheckPatches`, `Gameplay/GoalAndDeathLinkManager`):**
-  - Reports Progression milestones, Bosses, Hero Tileset milestones, Consumable pickups/uses, Run Milestones (with a `WarriorGambleUpgrade.CanUpgradeTile` guard for `< 2` unlocked tiles), and all option-gated sanity checks (`IncludeAchievements`, `RegionSanity`, `WaveSanity`, `StampsAsChecks`, `HeroClearsSanity`, `EnemySanity`).
+- **Check, Goal & DeathLink Hooks (`Gameplay/CheckTracker`, `Patches/WarriorGamblePatches`, `Gameplay/GoalAndDeathLinkManager`):**
+  - Reports Progression milestones, Bosses, Hero Tileset milestones, Consumable pickups/uses, Run Milestones (with a `WarriorGambleUpgrade.DifferentFromOriginalAttack` guard for `< 2` unlocked tiles), and all option-gated sanity checks (`IncludeAchievements`, `RegionSanity`, `WaveSanity`, `StampsAsChecks`, `HeroClearsSanity`, `EnemySanity`).
   - Evaluates all 4 `GoalType` modes (`beat_the_shogun`, `beat_corrupted_soul`, `red_stamps`, `black_stamps`) and handles `DeathLink` send/receive without echo loops.
 - **UI & Notifications (`Patches/TitleScreenMenuPatches`, `UI/ConnectionUI`, `UI/ArchipelagoChatUI`, `UI/NotificationBridge`):**
   - Native **Archipelago** option injected into the Title Screen starting menu (cloned from Settings) opening the centered `ConnectionUI` panel for Host/Port, Slot Name, Password, and Connect/Disconnect.

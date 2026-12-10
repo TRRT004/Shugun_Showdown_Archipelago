@@ -100,6 +100,22 @@ public sealed class ItemReceiver
             return;
         }
 
+        if (itemId == ApIds.UndoMoveItemId)
+        {
+            state.ExtraUndoMoves++;
+            if (state.UndoChargesInitializedForRun)
+            {
+                int maxCharges = Math.Min(
+                    Plugin.Instance.Client.ActiveSlotData.MaxUndoCharges,
+                    Plugin.Instance.Client.ActiveSlotData.StartingUndoCharges + state.ExtraUndoMoves);
+                if (state.RemainingUndoCharges < maxCharges)
+                {
+                    state.RemainingUndoCharges++;
+                }
+            }
+            return;
+        }
+
         if (ApIds.ShopUpgradeItemIdToSlot.TryGetValue(itemId, out var shopSlot))
         {
             if (!state.UnlockedShopSlots.TryGetValue(shopSlot.Shop, out var slots))

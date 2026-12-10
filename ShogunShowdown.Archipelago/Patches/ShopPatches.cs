@@ -209,14 +209,37 @@ public static class ShopPatches
     private static void UpdateScoutedInfoBoxText(ShopItemUI itemUI, ScoutedDisplayInfo display)
     {
         string? nativeDesc = TryGetNativeDescription(itemUI, display);
+        string subheader = display.IsLocalPlayer && display.IsShogunShowdownItem
+            ? GetLocalItemTypeLabel(display.ItemId)
+            : "Archipelago Check";
+
         string info = TextUitls.SingleLineHeader(display.ColoredName)
-            + "[vspace]\n<color=#" + itemUI.shopItemData.itemTypeColorHex + ">Archipelago Check[end_color]";
+            + "[vspace]\n<color=#" + itemUI.shopItemData.itemTypeColorHex + ">" + subheader + "[end_color]";
         if (!string.IsNullOrEmpty(nativeDesc))
         {
             info += "\n" + nativeDesc;
         }
-        info += "\n" + display.Description;
+        else if (display.IsLocalPlayer && display.IsShogunShowdownItem && ApIds.TileItemIdToUnlockId.ContainsKey(display.ItemId))
+        {
+            info += "\nOnce unlocked, you may find this tile in future runs.";
+        }
+
+        if (!display.IsLocalPlayer)
+        {
+            info += "\n" + display.Description;
+        }
+
         Traverse.Create(itemUI).Property("InfoBoxText").SetValue(TextUitls.ReplaceTags(info));
+    }
+
+    private static string GetLocalItemTypeLabel(long itemId)
+    {
+        if (ApIds.TileItemIdToUnlockId.ContainsKey(itemId)) return "Unlock Tile";
+        if (ApIds.SkillItemIdToUnlockId.ContainsKey(itemId)) return "Unlock Skill";
+        if (ApIds.HeroDeckItemIdToHeroAndDeck.ContainsKey(itemId)) return "Unlock Hero";
+        if (ApIds.HeroAbilityItemIdToHero.ContainsKey(itemId)) return "Unlock Ability";
+        if (ApIds.ShopUpgradeItemIdToSlot.ContainsKey(itemId)) return "Shop Upgrade";
+        return "Archipelago Item";
     }
 
     private static string? TryGetNativeDescription(ShopItemUI itemUI, ScoutedDisplayInfo display)
@@ -255,7 +278,58 @@ public static class ShopPatches
             }
         }
 
-        return null;
+        return GetLocalApItemDescription(display.ItemId);
+    }
+
+    private static string? GetLocalApItemDescription(long itemId)
+    {
+        if (itemId == ApIds.ProgressiveDayItemId)
+        {
+            return "Unlocks the next Ascension Day (Days 2-7).";
+        }
+        if (itemId == ApIds.UndoMoveItemId)
+        {
+            return "Grants +1 Undo charge per run.";
+        }
+        if (ApIds.HeroDeckItemIdToHeroAndDeck.TryGetValue(itemId, out var heroDeck))
+        {
+            string deckType = heroDeck.DeckIndex switch
+            {
+                0 => "Main",
+                1 => "Alternative",
+                _ => "Random"
+            };
+            return $"Unlocks {heroDeck.Hero}'s {deckType} starting deck.";
+        }
+        if (ApIds.HeroAbilityItemIdToHero.TryGetValue(itemId, out var abilityHero))
+        {
+            return $"Unlocks {abilityHero}'s special move ability.";
+        }
+        if (ApIds.ShopUpgradeItemIdToSlot.TryGetValue(itemId, out var shopSlot))
+        {
+            return $"Adds a {shopSlot.SlotType} slot to {shopSlot.Shop} Shop.";
+        }
+        if (ApIds.SkullFillerAmounts.TryGetValue(itemId, out int skulls))
+        {
+            return $"Grants {skulls} Skulls immediately.";
+        }
+        if (ApIds.CoinFillerAmounts.TryGetValue(itemId, out int coins))
+        {
+            return $"Queued reward: grants {coins} Coins in combat.";
+        }
+        if (ApIds.ConsumableFillerPickups.ContainsKey(itemId))
+        {
+            return "Queued reward: spawns a consumable in combat.";
+        }
+        return itemId switch
+        {
+            5201 => "Queued trap: skips your next turn in combat.",
+            5202 => "Queued trap: deals 1 damage in combat.",
+            5203 => "Queued trap: applies Curse in combat.",
+            5204 => "Queued trap: removes a consumable in combat.",
+            5205 => "Queued trap: spawns a Charger enemy in combat.",
+            _ => null
+        };
     }
 
     // --- Purchase Reporting ---

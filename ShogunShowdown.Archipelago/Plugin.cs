@@ -45,9 +45,11 @@ public class Plugin : BaseUnityPlugin
     internal DeferredDeliveryManager DeferredDelivery { get; private set; } = null!;
     internal CheckTracker CheckTracker { get; private set; } = null!;
     internal GoalAndDeathLinkManager GoalAndDeathLink { get; private set; } = null!;
+    internal UndoManager UndoManager { get; private set; } = null!;
     internal ConnectionUI ConnectionUI { get; private set; } = null!;
     internal ArchipelagoChatUI ChatUI { get; private set; } = null!;
     internal DeliveryQueueHUD DeliveryQueueHUD { get; private set; } = null!;
+    internal UndoHUD UndoHUD { get; private set; } = null!;
     internal NotificationBridge NotificationBridge { get; private set; } = null!;
 
     private Harmony? _harmony;
@@ -68,9 +70,11 @@ public class Plugin : BaseUnityPlugin
         DeferredDelivery = new DeferredDeliveryManager();
         CheckTracker = new CheckTracker(Client);
         GoalAndDeathLink = new GoalAndDeathLinkManager(Client);
+        UndoManager = new UndoManager();
         ConnectionUI = new ConnectionUI(PluginConfig, Client);
         ChatUI = new ArchipelagoChatUI(PluginConfig, Client);
         DeliveryQueueHUD = new DeliveryQueueHUD(PluginConfig, DeferredDelivery);
+        UndoHUD = new UndoHUD(PluginConfig, UndoManager);
         NotificationBridge = new NotificationBridge(PluginConfig, Client);
 
         Client.OnConnected += HandleConnected;
@@ -163,6 +167,7 @@ public class Plugin : BaseUnityPlugin
     private void HandleDisconnected(string reason)
     {
         ShopScoutCache.Clear();
+        UndoManager.ClearRoomHistory();
         SaveIsolationPatches.DeactivateApProfile();
         ApState = new ApSaveData();
         ChatUI.PushSystemNotice($"Disconnected from Archipelago ({reason}). Restored vanilla save.", "#FA8072");
@@ -206,9 +211,15 @@ public class Plugin : BaseUnityPlugin
                 ChatUI.ToggleExpanded();
                 ev.Use();
             }
+            else if (!ConnectionUI.Visible && !ChatUI.IsExpanded && ev.keyCode == PluginConfig.UndoKey.Value && UndoManager.CanUndoNow)
+            {
+                UndoManager.TryPerformUndo();
+                ev.Use();
+            }
         }
 
         ChatUI.OnGUI();
         DeliveryQueueHUD.OnGUI();
+        UndoHUD.OnGUI();
     }
 }
