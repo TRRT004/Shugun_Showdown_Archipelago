@@ -48,6 +48,14 @@ An [Archipelago](https://archipelago.gg/) multiworld randomizer integration for 
 - **BepInEx 5** (LGPL-2.1 License) & **Harmony** (MIT License) — Unity/Mono modding framework and runtime patching library.
 - **Transparency:** Parts of this codebase and documentation were written with AI coding assistance and are reviewed, tested, and maintained by the repository owner.
 
+## Release Process
+
+1. Bump the version in `ShogunShowdown.Archipelago/ShogunShowdown.Archipelago.csproj` (`<Version>`) and `shogun_showdown/archipelago.json` (`world_version`).
+2. Run `.\scripts\package_release.ps1` to build and package `dist/shogun_showdown.apworld` and `dist/ShogunShowdown.Archipelago-v<version>.zip`.
+3. Commit, tag (`v<version>`), push, and create the GitHub release—always appending an **AI Usage Disclosure** to the release notes (either noting AI assistance or stating that no AI was used):
+   > **AI Usage Disclosure:** Parts of this update were written with AI coding assistance and reviewed and tested by the repository owner.
+   *(or if no AI was used: `**AI Usage Disclosure:** No AI coding assistance was used in this update.`)*
+
 ## License
 
 This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
