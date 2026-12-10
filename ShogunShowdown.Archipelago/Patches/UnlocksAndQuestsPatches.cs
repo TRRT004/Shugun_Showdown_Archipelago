@@ -24,14 +24,6 @@ public static class UnlocksAndQuestsPatches
         if (ApIds.ProgressionUnlockIds.Contains(id))
         {
             client.SendLocationChecks((long)id);
-
-            // If ProgressiveDays is enabled, prevent local Shogun defeat from unlocking higher Days
-            if (slotData.ProgressiveDays &&
-                (id == UnlockID.q_shogun_defeated ||
-                 (id >= UnlockID.q_shogun_day_2_defeated && id <= UnlockID.q_shogun_day_7_defeated)))
-            {
-                return false;
-            }
             return true;
         }
 
@@ -53,6 +45,20 @@ public static class UnlocksAndQuestsPatches
         }
 
         return true;
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(MapConnection), nameof(MapConnection.IsWalkable), MethodType.Getter)]
+    private static bool MapConnectionIsWalkablePrefix(MapConnection __instance, ref bool __result)
+    {
+        if (!SaveIsolationPatches.IsApProfileActive)
+        {
+            return true;
+        }
+
+        bool forceDisabled = Traverse.Create(__instance).Field("forceDisabled").GetValue<bool>();
+        __result = !forceDisabled;
+        return false;
     }
 
     [HarmonyPrefix]
