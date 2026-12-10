@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from BaseClasses import Location, Region
+from BaseClasses import Location, LocationProgressType, Region
 
 from .data import BaseData, UnlockData
 from .options import GoalType, HeroClearsSanity, RegionSanity, StampsAsChecks, WaveSanity
@@ -449,9 +449,77 @@ LOCATION_NAME_GROUPS: dict[str, set[str]] = {
 }
 
 
+_ALWAYS_ON_ACHIEVEMENTS: frozenset[Achievements] = frozenset(
+    {
+        Achievements.TRIPLE_COMBO,
+        Achievements.QUADRUPLE_COMBO,
+        Achievements.PUPPET_MASTER,
+        Achievements.STINGY,
+        Achievements.MAX_OUT_TILE,
+        Achievements.SNIPER,
+        Achievements.COLOSSAL_ATTACK,
+        Achievements.HONORABLE_DEATH,
+        Achievements.SWIFT_KILLER_HERO_STAMP,
+        Achievements.STRATEGIST_HERO_STAMP,
+        Achievements.COMBO_HERO_STAMP,
+        Achievements.OBLITERATION_HERO_STAMP,
+    }
+)
+
+_DEFAULT_PRIORITY_LOCATIONS: frozenset[str] = frozenset(
+    {
+        "Meta Shop: Bo",
+        "Meta Shop: Lightning",
+        "Meta Shop: Curse",
+        "Clear First Island",
+        "Clear Second Island",
+        "Clear Third Island",
+        "Clear Fourth Island",
+        "Clear Fifth Island",
+        "Defeat Daimyo 1",
+        "Defeat Daimyo 2",
+        "Defeat Daimyo 3",
+        "Defeat Shogun",
+        "Defeat Shogun Day 2",
+        "Defeat Kowa",
+        "Defeat Baru",
+        "Defeat Iwao",
+        "Defeat The Twins",
+        "Defeat Fumiko",
+    }
+)
+
+_DEFAULT_EXCLUDED_LOCATIONS: frozenset[str] = frozenset(
+    {
+        "Unlock Everything",
+        "Defeat Shogun Day 6",
+        *(f"{hero} - Total Obliteration (Black Stamp)" for hero in HERO_NAMES),
+        "Defeat Corrupted Progeny",
+        "Defeat Kabukai",
+        "Defeat Warden",
+        "Defeat Sato",
+        "Defeat Rei",
+        Achievements.ALL_STAMPS_FOR_HERO.value.name,
+        Achievements.WIN_WITH_ALL_HEROES.value.name,
+        Achievements.TRUE_MASTERY.value.name,
+    }
+)
+
+_RANDOM_TILESET_LOCATIONS: frozenset[str] = frozenset(
+    loc.value.name for loc in HeroTilesetLocation if "RANDOM" in loc.name
+)
+
+
 def _add_location(world: ShogunShowdownWorld, region: Region, name: str, loc_id: int) -> None:
-    """Create a location and attach it to its parent region."""
-    region.locations.append(ShogunShowdownLocation(world.player, name, loc_id, region))
+    """Create a location, apply default progress classification, and attach it to its parent region."""
+    location = ShogunShowdownLocation(world.player, name, loc_id, region)
+    if name in _DEFAULT_EXCLUDED_LOCATIONS or (
+        not world.options.progressive_days.value and name in _RANDOM_TILESET_LOCATIONS
+    ):
+        location.progress_type = LocationProgressType.EXCLUDED
+    elif name in _DEFAULT_PRIORITY_LOCATIONS:
+        location.progress_type = LocationProgressType.PRIORITY
+    region.locations.append(location)
 
 
 def _goal_excluded_progression_names(world: ShogunShowdownWorld) -> set[str]:
@@ -597,18 +665,20 @@ def create_all_locations(world: ShogunShowdownWorld) -> None:
     for loc in RunMilestoneLocation:
         _add_location(world, day1_bamboo, loc.value.name, loc.value.id)
 
-    if world.options.include_achievements.value > 0:
-        day1_moonlit = world.get_region(day_island_name(Regions.DAY1, Island.MOONLIT_PORT))
-        for loc in Achievements:
-            if loc == Achievements.TRUE_MASTERY:
-                region = day7_shrine
-            elif loc in _ACHIEVEMENT_SHOGUN_CLEAR:
-                region = day1_castle
-            elif loc in _ACHIEVEMENT_MID_RUN:
-                region = day1_moonlit
-            else:
-                region = day1
-            _add_location(world, region, loc.value.name, loc.value.id)
+    include_hard_achievements = world.options.include_achievements.value > 0
+    day1_moonlit = world.get_region(day_island_name(Regions.DAY1, Island.MOONLIT_PORT))
+    for loc in Achievements:
+        if not include_hard_achievements and loc not in _ALWAYS_ON_ACHIEVEMENTS:
+            continue
+        if loc == Achievements.TRUE_MASTERY:
+            region = day7_shrine
+        elif loc in _ACHIEVEMENT_SHOGUN_CLEAR:
+            region = day1_castle
+        elif loc in _ACHIEVEMENT_MID_RUN:
+            region = day1_moonlit
+        else:
+            region = day1
+        _add_location(world, region, loc.value.name, loc.value.id)
 
     if world.options.region_sanity.value == RegionSanity.option_islands:
         for loc in IslandLocation:

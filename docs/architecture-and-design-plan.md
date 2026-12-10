@@ -82,8 +82,9 @@ The integration consists of two components:
 - **Fillers (`5100–5112`) & Traps (`5201–5205`):** Skull bundles, Coins, Consumables, and the 5 trap types.
 
 ### B. Locations & Progression Logic
-- **Always Active:** Progression milestones (`1000–1400`, `6210–6212`), Bosses (`6213–6219`), Meta-Shop (`6000–6052`), Hero Tileset unlocks (`6200–6209`), Consumable pickups/uses (`6700–6715`), and Run Milestones (`6800–6803`).
-- **Option-Gated:** `include_achievements` (`1015–1207`), `randomize_shop_upgrades` (`6100–6115`), `region_sanity` (`6300–6397`), `wave_sanity` (`7000–7199`), `stamps_as_checks` (`6400–6449`), `hero_clears_sanity` (`6500–6539`), and `enemy_sanity` (`6600–6620`).
+- **Always Active:** Progression milestones (`1000–1400`, `6210–6212`), Bosses (`6213–6219`), Meta-Shop (`6000–6052`), Hero Tileset unlocks (`6200–6209`), Consumable pickups/uses (`6700–6715`), Run Milestones (`6800–6803`), and 12 natural combat/stamp feats (`1101–1102`, `1114`, `1015–1016`, `1019`, `1021–1022`, `1201–1204`).
+- **Option-Gated:** `include_achievements` (11 challenge/mastery achievements in `1103`, `1017–1018`, `1020`, `1023–1026`, `1205–1207`), `randomize_shop_upgrades` (`6100–6115`), `region_sanity` (`6300–6397`), `wave_sanity` (`7000–7199`), `stamps_as_checks` (`6400–6449`), `hero_clears_sanity` (`6500–6539`), and `enemy_sanity` (`6600–6620`).
+- **Default Location Progress Types:** Main-path progression/boss milestones and the first 3 Meta-Shop items default to `PRIORITY`; ultra-late/grindy checks (`Unlock Everything`, `Defeat Shogun Day 6`, `Total Obliteration` Black Stamps, `Sato`/`Rei`/`Kabukai`/`Warden`/`Corrupted Progeny`, mastery achievements, and `Random Tileset Unlock` when `progressive_days` is off) default to `EXCLUDED`.
 - **Logic Rules:** Higher-Day entrances require `Progressive Day` counts and `logic_difficulty` tile/skill thresholds (`relaxed`, `normal`, `hard`, or `extreme`).
 
 ### C. Key YAML Options (`shogun_showdown/options.py`)
