@@ -7,7 +7,7 @@ An [Archipelago](https://archipelago.gg/) multiworld randomizer integration for 
 ## Overview
 
 - **Client Mod (`ShogunShowdown.Archipelago`):** C# (`.NET Standard 2.1`) BepInEx 5 plugin using `Archipelago.MultiClient.Net` and Harmony to:
-  - Isolate per-seed/per-slot AP saves (`AP_<seed>_<slot>_SaveData.dat`, `_RunSaveData.dat`, and `_ApState.json`) while keeping vanilla saves and `Options.dat` untouched.
+  - Isolate per-seed/per-slot AP saves (`AP_<seed>_<slot>_SaveData.dat`, `_RunSaveData.dat`, and `_ApState.json`) in `Application.persistentDataPath` while keeping vanilla saves and `Options.dat` untouched (safe across host/port changes in async runs; old profiles are kept indefinitely at ~tens of KB each).
   - Gate tiles, skills, hero starting decks (Main/Alt/Random), hero `SpecialMove` abilities, Ascension Days (`Progressive Day`), and in-game shop slots behind multiworld items.
   - Scout Meta-Shop and In-Game Shop Upgrade checks with colored item names, recipient info, and custom PNG sprite support (falling back to the embedded Archipelago logo).
   - Provide a native **Archipelago** option in the Title Screen starting menu (cloned from Settings), an `F9` graphic Archipelago chat/activity feed (with `!hint` / chat input), and an explicit **AP Delivery Queue HUD** showing upcoming traps and rewards with exact turn countdowns.

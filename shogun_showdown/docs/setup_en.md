@@ -19,6 +19,12 @@
 3. Click **Host**, **Port**, **Slot**, and **Password** to edit your connection details (press `Enter` or `Esc` when done typing each field), then select **Connect**.
 4. Once connected, your game automatically switches to an isolated AP save (`AP_<seed>_<slot>_SaveData.dat`), leaving your vanilla save untouched.
 
+### Saves & Async Runs
+
+- **Host/Port changes are safe:** AP saves are keyed by **Seed + Slot** (not server host or port). If an async room sleeps and resumes on a new port/host, connecting with the same slot name will automatically load your existing AP save and resync checks/items.
+- **Auto-reconnect:** Unexpected connection drops automatically retry in the background without resetting your active AP profile.
+- **Storage & cleanup:** All `(Seed, Slot)` save profiles are kept indefinitely in Shogun Showdown's save folder (`Application.persistentDataPath`, typically `%USERPROFILE%\AppData\LocalLow\Roboatino\Shogun Showdown` on Windows). Each profile is only a few tens of KB (`AP_<seed>_<slot>_SaveData.dat`, `_RunSaveData.dat`, and `_ApState.json`) and can be deleted manually at any time.
+
 ## In-Game Features
 
 - **`F9`:** Expand or collapse the draggable Archipelago chat & activity feed (supports sending chat messages and `!hint` commands).
