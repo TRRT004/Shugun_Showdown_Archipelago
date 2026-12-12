@@ -1,6 +1,8 @@
 {
   "game": "Shogun Showdown",
   "minimum_ap_version": "0.6.7",
-  "world_version": "0.2.1",
-  "authors": ["trrt004"]
+  "world_version": "0.2.2",
+  "authors": ["trrt004"],
+  "version": 7,
+  "compatible_version": 7
 }
